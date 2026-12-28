@@ -14,11 +14,20 @@ const clients = new Set();
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
 
 const server = http.createServer((req, res) => {
-  if (req.url === '/' || req.url === '/health') {
+  if (req.url === '/' || req.url === '/index.html') {
+    res.writeHead(302, { location: 'https://nebesnyi-pilot-game.onrender.com/', 'cache-control': 'no-store' });
+    res.end(); return;
+  }
+  if (req.url === '/health') {
     const stats = [...rooms.entries()].map(([name, room]) => ({ room: name, players: room.size }));
     const body = JSON.stringify({ ok: true, service: 'nebesnyi-pilot-online', rooms: stats, players: clients.size, maxPlayersPerRoom: MAX_PLAYERS, maxConnections: MAX_CONNECTIONS });
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
     res.end(body); return;
+  }
+  if (req.url === '/ws') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+    res.end('<!doctype html><meta charset="utf-8"><title>Небесный пилот — онлайн</title><h2>Это технический адрес мультиплеера.</h2><p>Откройте игру: <a href="https://nebesnyi-pilot-game.onrender.com/">Небесный пилот</a></p>');
+    return;
   }
   res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end('Not found');
 });
