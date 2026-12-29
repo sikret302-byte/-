@@ -3412,7 +3412,7 @@ setPlane(save.sel);
   const change = document.createElement('button');
   change.className = 'btn'; change.textContent = '💻 / 📱 Сменить устройство';
   change.onclick = () => screen.classList.remove('hidden');
-  $('sMain').querySelector('.panel').append(change);
+  $('saveInfo').before(change);
 }
 </script>
 <script>
@@ -3542,10 +3542,10 @@ const menu = toMenu;
 toMenu = () => { on = false; box.classList.add('hidden'); menu(); };
 
 const go = document.createElement('button');
-go.className = 'btn';
-go.innerHTML = 'Реалистичный полёт<small>Запуск двигателя, порывы ветра, обледенение, перегрев, штопор, глиссада</small>';
+go.className = 'main-nav-btn';
+go.innerHTML = '<span class="nav-no">07</span><span class="nav-copy">Реалистичный полёт<small>Запуск двигателя, порывы ветра, обледенение и глиссада</small></span><span class="nav-arrow">›</span>';
 go.onclick = () => { backStack.length = 0; show('sFree'); $('sFree').dataset.real = '1'; };
-$('sMain').querySelector('.btn').before(go);
+$('mainHangarMount').after(go);
 $('sMain').addEventListener('click', e => { if (e.target.closest('[data-a]')) delete $('sFree').dataset.real; });
 $('sFree').querySelector('[data-a="free"]').addEventListener('click', e => {
   if (!$('sFree').dataset.real) return;
