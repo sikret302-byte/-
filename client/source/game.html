@@ -304,7 +304,7 @@ window.__skyLoadGLB = function (filename) {
 };
 window.__skyAttachModel = function (target, filename, scale, spinRotor) {
   const original = [...target.children];
-  const keep = new Set(target.userData.flames || []);
+  const keep = new Set([...(target.userData.flames || []), ...(target.userData.keepVisuals || [])]);
   window.__skyLoadGLB(filename).then(root => {
     if (!target.parent) return;
     root.scale.setScalar(scale);
@@ -2211,16 +2211,114 @@ for (const s of [-1, 1]) {
 }
 const gearSet = new Set([...model.gear, model.cockpit, model.strobe]);
 const cessna = plane.children.filter(o => !gearSet.has(o));
-let custom = null;
+let custom = null, visualDetail = null;
+const skyDetailSteel = new THREE.MeshStandardMaterial({ color: 0x78848a, metalness: 0.68, roughness: 0.34 });
+const skyDetailDark = new THREE.MeshStandardMaterial({ color: 0x151b1e, metalness: 0.42, roughness: 0.58 });
+const skyDetailGlass = new THREE.MeshStandardMaterial({ color: 0x244d5e, metalness: 0.24, roughness: 0.2, transparent: true, opacity: 0.78 });
+const skyNavRed = new THREE.MeshStandardMaterial({ color: 0xff2f25, emissive: 0x7a0904, emissiveIntensity: 1.2, roughness: 0.24 });
+const skyNavGreen = new THREE.MeshStandardMaterial({ color: 0x41e08a, emissive: 0x0b552d, emissiveIntensity: 1.1, roughness: 0.24 });
+const skyPanelLine = new THREE.LineBasicMaterial({ color: 0x1b2429, transparent: true, opacity: 0.76 });
+function skyDetailLine(parent, pts, material = skyPanelLine) {
+  const geo = new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+  const line = new THREE.Line(geo, material); line.name = 'skyPilot_surface_seam'; parent.add(line); return line;
+}
+function makeVehicleDetails(parent, vehicle) {
+  const detail = new THREE.Group(); detail.name = 'skyPilot_visible_vehicle_detail'; parent.add(detail);
+  const dot = (x,y,z,material,r=0.1) => {
+    const o = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), material); o.position.set(x,y,z); detail.add(o); return o;
+  };
+  const trimBox = (w,h,d,x,y,z,material=skyDetailSteel) => box(w,h,d,material,x,y,z,detail);
+  if (vehicle.heli) {
+    const mi8 = vehicle.id === 'heli_mi8';
+    for (const side of [-1,1]) {
+      const stations = mi8 ? [-0.82,-0.12,0.58,1.18] : [-0.58,0.20];
+      for (const z of stations) {
+        trimBox(0.045,0.42,0.47,side*0.79,0.17,z,skyDetailGlass);
+        trimBox(0.055,0.045,0.56,side*0.80,0.40,z,skyDetailSteel);
+        trimBox(0.055,0.045,0.56,side*0.80,-0.06,z,skyDetailSteel);
+        trimBox(0.055,0.50,0.045,side*0.80,0.17,z-0.25,skyDetailSteel);
+        trimBox(0.055,0.50,0.045,side*0.80,0.17,z+0.25,skyDetailSteel);
+      }
+      trimBox(0.22,0.26,0.66,side*0.60,0.68,0.62,skyDetailDark);
+      trimBox(0.20,0.20,0.54,side*0.61,0.69,0.27,skyDetailSteel);
+      trimBox(0.14,0.10,0.62,side*0.58,-0.32,0.82,skyDetailDark);
+      dot(side*0.90,0.10,0.18,side < 0 ? skyNavRed : skyNavGreen,0.105);
+      skyDetailLine(detail,[[side*0.83,-0.30,-0.92],[side*0.83,-0.30,0.88],[side*0.83,0.48,0.88]],skyPanelLine);
+    }
+    // Detailed rotor hub and swashplate remain attached to the animated rotor group.
+    if (parent.userData.rotor) {
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.30,0.30,20), skyDetailSteel);
+      hub.position.y = 0.03; parent.userData.rotor.add(hub);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.22,16,12), skyDetailDark);
+      cap.position.y = 0.22; parent.userData.rotor.add(cap);
+    }
+    trimBox(0.48,0.32,0.85,0,0.71,0.55,skyDetailSteel);
+    trimBox(0.12,0.12,0.52,0,0.72,0.95,skyDetailDark);
+    skyDetailLine(detail,[[0,0.92,0.32],[0,1.18,0.32]],skyDetailSteel);
+    if (mi8) {
+      trimBox(0.62,0.42,0.70,0,0.06,1.20,skyDetailDark);
+      trimBox(0.36,0.20,0.48,0,0.18,1.18,skyDetailSteel);
+    }
+    return detail;
+  }
+  const span = vehicle.span || (vehicle.id === 'su27' ? 5.6 : 5.6);
+  const sweep = vehicle.sw !== undefined ? vehicle.sw : (vehicle.id === 'su27' ? 2.8 : 0.7);
+  const wy = vehicle.hi ? 0.62 : 0;
+  const rootChord = vehicle.bi ? 1.6 : 2.2;
+  const tipChord = 0.8;
+  for (const side of [-1,1]) {
+    const t = 0.62, x = side*span*t, lead = -0.9+sweep*t, chord = rootChord+(tipChord-rootChord)*t;
+    skyDetailLine(detail,[[side*0.18,wy+0.085,-0.9+sweep*0.18],[x,wy+0.085,lead],[side*span*0.9,wy+0.085,-0.9+sweep*0.9+0.28]],skyPanelLine);
+    skyDetailLine(detail,[[side*span*0.52,wy+0.09,lead+0.07],[side*span*0.88,wy+0.09,-0.9+sweep*0.88+0.46],[side*span*0.88,wy+0.09,-0.9+sweep*0.88+0.70]],skyDetailSteel);
+    trimBox(0.12,0.10,0.18,side*span*0.96,wy+0.10,-0.9+sweep*0.96+0.18,side<0?skyNavRed:skyNavGreen);
+    // Reinforced wing-root access panels and flush fasteners.
+    for (const zOff of [0.24,0.52]) dot(side*span*0.34,wy+0.095,-0.9+sweep*0.34+zOff,skyDetailSteel,0.035);
+    if (vehicle.jet === 2 && vehicle.mis) {
+      const pairs = vehicle.mis >= 10 ? 2 : 1;
+      for (let j=0;j<pairs;j++) {
+        const px=side*span*(pairs===1?0.58:0.40+j*0.24);
+        const pz=-0.9+sweep*Math.abs(px)/span+0.72;
+        trimBox(0.22,0.18,0.46,px,wy-0.16,pz+0.10,skyDetailDark);
+        const body=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.105,1.42,12),skyDetailSteel);
+        body.rotation.x=-Math.PI/2; body.position.set(px,wy-0.30,pz+0.54); detail.add(body);
+        const nose=new THREE.Mesh(new THREE.ConeGeometry(0.105,0.30,12),skyDetailDark);
+        nose.rotation.x=-Math.PI/2; nose.position.set(px,wy-0.30,pz-0.32); detail.add(nose);
+        for (const finSide of [-1,1]) trimBox(0.24,0.035,0.22,px+finSide*0.11,wy-0.30,pz+1.08,skyDetailDark);
+      }
+    }
+    if (vehicle.jet === 2) {
+      const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.31,0.38,0.28,20),skyDetailSteel);
+      nozzle.rotation.x=-Math.PI/2; nozzle.position.set(side*0.80,0,3.93); detail.add(nozzle);
+      const throat = new THREE.Mesh(new THREE.CylinderGeometry(0.23,0.23,0.04,20),skyDetailDark);
+      throat.rotation.x=-Math.PI/2; throat.position.set(side*0.80,0,4.10); detail.add(throat);
+      const intake = new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.32,0.10,18),skyDetailDark);
+      intake.rotation.x=-Math.PI/2; intake.position.set(side*0.78,0,-1.32); detail.add(intake);
+    }
+  }
+  // Canopy rails, dorsal antenna and two visible service panels.
+  trimBox(0.07,0.44,1.22,0.31,0.80,-1.40,skyDetailSteel);
+  trimBox(0.07,0.44,1.22,-0.31,0.80,-1.40,skyDetailSteel);
+  trimBox(0.62,0.07,0.10,0,0.96,-0.87,skyDetailSteel);
+  trimBox(0.11,0.32,0.62,0,1.10,1.28,skyDetailDark);
+  skyDetailLine(detail,[[0.62,-0.14,-0.55],[0.62,-0.14,1.25],[0.62,0.20,1.80]],skyPanelLine);
+  skyDetailLine(detail,[[-0.62,-0.14,-0.55],[-0.62,-0.14,1.25],[-0.62,0.20,1.80]],skyPanelLine);
+  dot(0,1.30,0.50,skyNavRed,0.10);
+  if (vehicle.jet === 2 && vehicle.mis) {
+    const belly = new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.16,1.05,12),skyDetailDark);
+    belly.rotation.x=-Math.PI/2; belly.position.set(0,-0.35,0.45); detail.add(belly);
+  }
+  return detail;
+}
 function setPlane(id) {
   cur = FLEET.find(p => p.id === id) || FLEET.find(p => p.id === 'c172') || FLEET[0];
   window.__skyCurrentVehicle = cur;
   window.__skyCurrentImportedGear = [];
   Object.assign(PH, { S: cur.S, Tmax: cur.T, cd0: cur.cd });
+  if (visualDetail) { plane.remove(visualDetail); visualDetail = null; }
   if (custom) plane.remove(custom);
   custom = null;
   cessna.forEach(o => plane.remove(o));
-  if (cur.id === 'c172') { plane.add(...cessna); model.prop.visible = true; model.disc.visible = false; return; }
+  if (cur.id === 'c172') { plane.add(...cessna); model.prop.visible = true; model.disc.visible = false; visualDetail = makeVehicleDetails(plane, cur); window.__skyUpgradeModels(visualDetail); return; }
   custom = new THREE.Group(); plane.add(custom);
   custom.userData.ail = []; custom.userData.elev = []; custom.userData.flames = [];
   if (cur.heli) {
@@ -2238,6 +2336,8 @@ function setPlane(id) {
     for(let i=0;i<4;i++){ const blade=new THREE.Mesh(new THREE.BoxGeometry(.16,.045,cur.id==='heli_mi8'?6.1:5.1),dark); blade.rotation.y=i*Math.PI/2; blade.position.y=.02; rotor.add(blade); }
     const tailRotor=new THREE.Group(); tailRotor.position.set(.18,.3,3.55); custom.add(tailRotor); const tb=new THREE.Mesh(new THREE.BoxGeometry(.08,.12,1.05),dark); tailRotor.add(tb); const tb2=tb.clone(); tb2.rotation.x=Math.PI/2; tailRotor.add(tb2);
     custom.userData.rotor=rotor; custom.userData.tailRotor=tailRotor;
+    visualDetail = makeVehicleDetails(custom, cur); custom.userData.keepVisuals = [visualDetail];
+    window.__skyUpgradeModels(custom);
     if (cur.id === 'heli_h125' && window.__skyAttachModel) window.__skyAttachModel(custom, 'NP_Medium_Utility_Helicopter.glb', 1, true);
     return;
   }
@@ -2301,6 +2401,8 @@ function setPlane(id) {
   });
   if (!cur.jet && !cur.heli) { custom.add(model.prop, model.disc); model.prop.visible = true; model.disc.visible = false; }
   else { model.prop.visible = false; model.disc.visible = false; }
+  visualDetail = makeVehicleDetails(custom, cur); custom.userData.keepVisuals = [visualDetail];
+  window.__skyUpgradeModels(custom);
   if (cur.id === 'su27' && window.__skyAttachModel) window.__skyAttachModel(custom, 'NP_Jet_Fighter_LightCombat.glb', 0.8, false);
   plane.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = true; });
 }
@@ -3513,6 +3615,12 @@ setEnvironment(env.weather, env.time);
     }).catch(error => console.warn('Не удалось загрузить модель базы ' + file, error));
   };
   // Дополнительные GLB-объекты стоят на свободных участках и не участвуют в физике.
+  // Детализированный танк на северном аэродроме; отдельный визуальный объект, не участник физики.
+  window.__skyLoadGLB('NP_Main_Battle_Tank.glb').then(root => {
+    root.position.set(40, ELEV + 0.45, -42); root.rotation.y = -0.35; root.scale.setScalar(1.0);
+    window.__skyUpgradeModels(root); root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    scene.add(root);
+  }).catch(error => console.warn('Не удалось загрузить модель танка', error));
   addBaseModel('NP_Hardened_Aircraft_Hangar.glb', 235, -265, Math.PI, 1);
   addBaseModel('NP_Base_Observation_Tower.glb', 315, -165, 0, 1.2);
   addBaseModel('NP_Field_Barracks.glb', 245, 155, 0, 1);
@@ -3522,6 +3630,7 @@ setEnvironment(env.weather, env.time);
   addBaseModel('NP_Field_Terrain_Kit.glb', 410, 255, 0, 1);
   addBaseModel('NP_Rocks_Grass_Environment.glb', -350, 130, 0, 1);
   addBaseModel('NP_Armored_Logistics_Truck.glb', 210, 45, 0, 1);
+  addBaseModel('NP_Main_Battle_Tank.glb', -40, 125, 0.45, 1);
 
   /* Модель вертолёта: фюзеляж, кабина, хвостовая балка и вращающиеся винты. */
   function makeHelicopter() {
