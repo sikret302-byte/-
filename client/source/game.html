@@ -248,6 +248,11 @@ window.__skyAttachModel = function (target, filename, scale, spinRotor) {
     root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     target.add(root);
     for (const child of original) if (!keep.has(child)) child.visible = false;
+    if (/NP_Jet_Fighter_LightCombat\.glb/.test(filename)) {
+      const gearParts = [];
+      root.traverse(o => { if (o.isMesh && /(landing gear|wheel tire|wheel hub)/i.test(o.name)) gearParts.push(o); });
+      window.__skyCurrentImportedGear = gearParts;
+    }
     if (spinRotor) {
       const blades = [];
       root.traverse(o => { if (o.isMesh && /main rotor blade/i.test(o.name)) blades.push(o); });
@@ -1753,10 +1758,12 @@ function updateVisuals(dt) {
   model.elev.rotation.x = -input.pitch * 0.4;
   model.rud.rotation.y = input.yaw * 0.4;
   model.flapL.rotation.x = model.flapR.rotation.x = st.flapPos * 0.6;
+  const importedJetVisual = window.__skyCurrentVehicle && window.__skyCurrentVehicle.id === 'su27';
   for (const leg of model.gear) {
     leg.rotation.x = (1 - st.gearPos) * 1.5;
-    leg.visible = st.gearPos > 0.05;
+    leg.visible = !importedJetVisual && st.gearPos > 0.05;
   }
+  for (const part of window.__skyCurrentImportedGear || []) part.visible = st.gearPos > 0.05;
   model.strobe.visible = (performance.now() % 1200) < 100;
   const gh = Math.max(groundH(st.pos.x, st.pos.z), 0);
   model.shadow.position.set(st.pos.x, gh + 0.12, st.pos.z);
@@ -2144,6 +2151,7 @@ let custom = null;
 function setPlane(id) {
   cur = FLEET.find(p => p.id === id) || FLEET.find(p => p.id === 'c172') || FLEET[0];
   window.__skyCurrentVehicle = cur;
+  window.__skyCurrentImportedGear = [];
   Object.assign(PH, { S: cur.S, Tmax: cur.T, cd0: cur.cd });
   if (custom) plane.remove(custom);
   custom = null;
