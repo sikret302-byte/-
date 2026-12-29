@@ -21,13 +21,17 @@ public final class MainActivity extends Activity {
         String mime = "application/octet-stream";
         String encoding = null;
         if (path.endsWith(".html")) { mime = "text/html"; encoding = "UTF-8"; }
-        else if (path.endsWith(".js")) { mime = "application/javascript"; encoding = "UTF-8"; }
+        else if (path.endsWith(".js") || path.endsWith(".mjs")) { mime = "application/javascript"; encoding = "UTF-8"; }
         else if (path.endsWith(".css")) { mime = "text/css"; encoding = "UTF-8"; }
         else if (path.endsWith(".json")) { mime = "application/json"; encoding = "UTF-8"; }
         else if (path.endsWith(".glb")) mime = "model/gltf-binary";
         try {
             InputStream stream = getAssets().open(path);
-            return new WebResourceResponse(mime, encoding, stream);
+            java.util.Map<String, String> headers = new java.util.HashMap<>();
+            headers.put("Access-Control-Allow-Origin", "*");
+            headers.put("Access-Control-Allow-Methods", "GET, OPTIONS");
+            headers.put("Access-Control-Allow-Headers", "*");
+            return new WebResourceResponse(mime, encoding, 200, "OK", headers, stream);
         } catch (IOException error) {
             return null;
         }
@@ -39,11 +43,17 @@ public final class MainActivity extends Activity {
         if ("appassets.androidplatform.net".equals(host) && path != null && path.startsWith("/assets/")) {
             return localAsset(path.substring("/assets/".length()));
         }
-        if ("cdn.jsdelivr.net".equals(host) && "/npm/three@0.149.0/build/three.min.js".equals(path)) {
-            return localAsset("vendor/three.min.js");
-        }
-        if ("cdn.jsdelivr.net".equals(host) && "/npm/three@0.149.0/examples/js/loaders/GLTFLoader.js".equals(path)) {
-            return localAsset("vendor/GLTFLoader.js");
+        if ("cdn.jsdelivr.net".equals(host) && path != null) {
+            if ("/npm/three@0.149.0/build/three.min.js".equals(path)) {
+                return localAsset("vendor/three.min.js");
+            }
+            if ("/npm/three@0.149.0/build/three.module.js".equals(path)) {
+                return localAsset("vendor/three.module.js");
+            }
+            String jsmPrefix = "/npm/three@0.149.0/examples/jsm/";
+            if (path.startsWith(jsmPrefix)) {
+                return localAsset("vendor/jsm/" + path.substring(jsmPrefix.length()));
+            }
         }
         return null;
     }
