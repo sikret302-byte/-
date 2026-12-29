@@ -5,7 +5,9 @@ import { brotliDecompressSync } from 'node:zlib';
 import { Script } from 'node:vm';
 
 function validateHtml(html) {
-  const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    .filter(match => !/\btype\s*=\s*["']importmap["']/i.test(match[1]))
+    .map(match => match[2]);
   if (!scripts.length) throw new Error('Game HTML has no inline JavaScript.');
   scripts.forEach((source, index) => new Script(source, { filename: 'game-inline-' + index + '.js' }));
   const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
