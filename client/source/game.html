@@ -148,6 +148,7 @@ body.touch #info{display:none}
   <h1>✈ Небесный пилот</h1><p>Самолёты, патрульные вертолёты, военные базы и секретная Зона 51 на карте 48×48 км.</p><p id="saveInfo" style="white-space:pre-line;font-size:13px;color:#9edbb2;background:#0b241f;border:1px solid #245b49;border-radius:9px;padding:9px;margin:10px 0">💾 Автосохранение прогресса включено.</p>
   <button class="btn" data-a="scr:sFree">✈ Самолёты<small>Обучение, свободный полёт и миссии на самолётах</small></button>
   <button class="btn" data-a="scr:sHeli">🚁 Вертолёты<small>Отдельный раздел патрульных вертолётов и баз</small></button>
+  <button class="btn" data-a="scr:sTank">🛡 Танки<small>Наземная техника, управление и стрельба</small></button>
   <button class="btn" data-a="scr:sMis">Миссии</button>
   <button class="btn" data-a="scr:sSet">Настройки</button>
   <button class="btn" data-a="scr:sCtl">Управление</button>
@@ -173,6 +174,13 @@ body.touch #info{display:none}
   <button class="btn" data-a="heli">🚁 Начать полёт на выбранном вертолёте</button>
   <button class="btn" data-a="heliShop">Открыть ангар вертолётов</button>
   <button class="btn" data-a="scr:sFree">Перейти к самолётам</button>
+  <button class="btn" data-a="back">Назад</button>
+</div></div>
+
+<div class="screen hidden" id="sTank"><div class="panel">
+  <h2>🛡 Танки</h2>
+  <p>Выберите тяжёлый танк. W/S — движение, A/D — поворот, Space или клик — выстрел. Физика полёта не используется в наземном режиме.</p>
+  <button class="btn" data-a="tankStart">🚜 Тяжёлый танк<small>Боевой танк с управлением и стрельбой</small></button>
   <button class="btn" data-a="back">Назад</button>
 </div></div>
 
@@ -1933,6 +1941,14 @@ function start(mode, opts) {
   if (m) toast(m.desc, 7);
   if (mode === 'free') toast('Приятного полёта! Газ — Shift или Z, нос вверх — ' + pullKey() + '.', 6);
 }
+function startTankMode() {
+  if (!tankLoaded) { toast('Танк ещё загружается. Попробуйте через пару секунд.', 3); return; }
+  start('free', { weather: 'clear', time: 'day', spawn: onRunway(0) });
+  tankActive = true; tankSpeed = 0; tankYaw = st.hdg * DEG;
+  tankRig.position.set(st.pos.x, groundAt(st.pos.x, st.pos.z), st.pos.z);
+  tankRig.visible = true; plane.visible = false; camSnap = true;
+  toast('Танк: W/S — ехать, A/D — поворот, Space или клик — огонь, T — вернуться в самолёт.', 7);
+}
 function restart() {
   const freeMode = game.mode === 'tutorial' || game.mode === 'free' || game.mode === 'heli';
   const mission = MISSIONS.find(m => m.id === game.mode);
@@ -1961,6 +1977,7 @@ document.addEventListener('click', e => {
   else if (a === 'free') start('free', { weather: $('fW').value, time: $('fT').value, spawn: onRunway(+$('fA').value) });
   else if (a === 'heli') window.startHelicopterFlight();
   else if (a === 'heliShop') window.openHeliHangar();
+  else if (a === 'tankStart') startTankMode();
   else if (a === 'mission') start(arg, MISSIONS.find(m => m.id === arg).setup());
   else if (a === 'resume') resume();
   else if (a === 'restart') restart();
