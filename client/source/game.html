@@ -2486,7 +2486,7 @@ function setPlane(id) {
   else { model.prop.visible = false; model.disc.visible = false; }
   visualDetail = makeVehicleDetails(custom, cur); custom.userData.keepVisuals = [visualDetail];
   window.__skyUpgradeModels(custom);
-  if (cur.id === 'su27' && window.__skyAttachModel) window.__skyAttachModel(custom, 'NP_Jet_Fighter_LightCombat.glb', 0.8, false);
+  if (cur.id === 'su27' && window.__skyAttachModel) window.__skyAttachModel(custom, 'NP_Jet_Fighter_LightCombat_Enhanced.glb', 0.8, false);
   plane.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = true; });
 }
 window.__skyUpdateVehicleVisuals = (dt, run) => {
@@ -3749,6 +3749,8 @@ setEnvironment(env.weather, env.time);
   addBaseModel('NP_Main_Battle_Tank.glb', -40, 125, 0.45, 1);
   addBaseModel('NP_Heavy_Battle_Tank.glb', 105, -105, -0.25, 1);
   addBaseModel('NP_Attack_Helicopter.glb', 350, -255, Math.PI / 2, 1);
+  addBaseModel('NP_Strike_Fighter.glb', 405, -180, Math.PI / 2, 0.8);
+  addBaseModel('NP_Scout_Tank_Desert.glb', -115, 185, 0.35, 1);
 
   /* Модель вертолёта: фюзеляж, кабина, хвостовая балка и вращающиеся винты. */
   function makeHelicopter() {
