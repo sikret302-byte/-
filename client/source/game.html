@@ -4184,11 +4184,11 @@ setEnvironment(env.weather, env.time);
       grassColor.setHSL(.20+rand()*.09,.34+rand()*.25,.20+rand()*.13);
       grassMesh.setColorAt(grassCount,grassColor);grassCount++;
     }
-    grassMesh.count=grassCount;grassMesh.userData.skyQualityFull=grassCount;
+    grassMesh.count=grassCount;grassMesh.instanceMatrix.needsUpdate=true;if(grassMesh.instanceColor)grassMesh.instanceColor.needsUpdate=true;grassMesh.userData.skyQualityFull=grassCount;
     grassMesh.frustumCulled=false;grassMesh.castShadow=false;grassMesh.receiveShadow=false;scene.add(grassMesh);
 
     const shrubGeo=new T.IcosahedronGeometry(1,1);shrubGeo.scale(1.35,.82,1.05);
-    const shrubMat=new T.MeshStandardMaterial({color:0x718354,roughness:.98,metalness:0});
+    const shrubMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.98,metalness:0});
     const shrubs=new T.InstancedMesh(shrubGeo,shrubMat,2100);
     let shrubCount=0;tries=0;
     while(shrubCount<2100&&tries++<30000){
@@ -4201,7 +4201,7 @@ setEnvironment(env.weather, env.time);
       grassColor.setHSL(.22+rand()*.08,.28+rand()*.22,.18+rand()*.12);
       shrubs.setColorAt(shrubCount,grassColor);shrubCount++;
     }
-    shrubs.count=shrubCount;shrubs.userData.skyQualityFull=shrubCount;
+    shrubs.count=shrubCount;shrubs.instanceMatrix.needsUpdate=true;if(shrubs.instanceColor)shrubs.instanceColor.needsUpdate=true;shrubs.userData.skyQualityFull=shrubCount;
     shrubs.frustumCulled=false;shrubs.castShadow=false;shrubs.receiveShadow=true;scene.add(shrubs);
 
     const rockGeo=new T.DodecahedronGeometry(1,1);
@@ -4219,7 +4219,7 @@ setEnvironment(env.weather, env.time);
       grassColor.setHSL(.10+rand()*.06,.06+rand()*.1,.34+rand()*.16);
       rocks.setColorAt(rockCount,grassColor);rockCount++;
     }
-    rocks.count=rockCount;rocks.userData.skyQualityFull=rockCount;
+    rocks.count=rockCount;rocks.instanceMatrix.needsUpdate=true;if(rocks.instanceColor)rocks.instanceColor.needsUpdate=true;rocks.userData.skyQualityFull=rockCount;
     rocks.frustumCulled=false;rocks.castShadow=false;rocks.receiveShadow=true;scene.add(rocks);
 
     /* Military logistics yard: corrugated containers, service crates and concrete barriers. */
@@ -4235,7 +4235,7 @@ setEnvironment(env.weather, env.time);
         const body=new T.Mesh(new T.BoxGeometry(24,6.2,8),mat);body.position.y=3.1;body.castShadow=body.receiveShadow=true;g.add(body);
         const ribs=new T.InstancedMesh(ribGeo,mat,25),dd=new T.Object3D();
         for(let i=0;i<25;i++){dd.position.set(-11.5+i*.96,3.1,0);dd.updateMatrix();ribs.setMatrixAt(i,dd.matrix);}
-        ribs.castShadow=true;ribs.receiveShadow=true;g.add(ribs);
+        ribs.instanceMatrix.needsUpdate=true;ribs.castShadow=true;ribs.receiveShadow=true;g.add(ribs);
         const door=new T.Mesh(doorGeo,containerMaterials[(index+2)%containerMaterials.length]);door.position.set(0,3.1,4.05);g.add(door);
         const trim=new T.MeshStandardMaterial({color:0x282f2d,roughness:.8,metalness:.38,map:colorTex,bumpMap:bumpTex,bumpScale:.035});
         for(const x of [-11.7,11.7])for(const z of [-4.05,4.05]){
@@ -4246,7 +4246,7 @@ setEnvironment(env.weather, env.time);
         }
         const roof=new T.Mesh(new T.BoxGeometry(24.3,.16,8.25),trim);roof.position.y=6.27;g.add(roof);
       }
-      const placements=[[360,-420],[360,-385],[360,-350],[360,350],[360,385],[360,420],[-360,-420],[-360,-385],[-360,350],[-360,385]];
+      const placements=[[360,-420],[360,-420],[360,-350],[360,350],[360,385],[360,420],[-360,-420],[-360,-420],[-360,350],[-360,385]];
       placements.forEach((p,i)=>container(p[0],p[1],i,i===1||i===7));
       const concreteMat=new T.MeshStandardMaterial({color:0x777b78,roughness:.95,metalness:0,map:colorTex,bumpMap:bumpTex,bumpScale:.07});
       for(let i=0;i<12;i++){
@@ -4275,7 +4275,7 @@ setEnvironment(env.weather, env.time);
     }
 
     /* Controlled dust suspended close to the surface during fast low passes. */
-    const dustCount=220,dustPositions=new Float32Array(dustCount*3),dustLife=new Float32Array(dustCount);
+    const dustCount=220,dustPositions=new Float32Array(dustCount*3),dustLife=new Float32Array(dustCount);for(let i=1;i<dustCount*3;i+=3)dustPositions[i]=-9999;
     const dustGeo=new T.BufferGeometry();dustGeo.setAttribute('position',new T.BufferAttribute(dustPositions,3));
     const dustMat=new T.PointsMaterial({color:0xc3ae88,size:2.2,sizeAttenuation:true,transparent:true,opacity:.19,depthWrite:false});
     const dust=new T.Points(dustGeo,dustMat);dust.frustumCulled=false;scene.add(dust);
