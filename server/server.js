@@ -23,7 +23,7 @@ if (process.env.DATABASE_URL) {
 const PORT = Number(process.env.PORT || 10000);
 const MAX_PLAYERS = Math.max(2, Math.min(64, Number(process.env.MAX_PLAYERS || 32)));
 const MAX_CONNECTIONS = Math.max(MAX_PLAYERS, Math.min(1000, Number(process.env.MAX_CONNECTIONS || 256)));
-const MAX_MESSAGE = 8192;
+const MAX_MESSAGE = 64 * 1024;
 const rooms = new Map();
 const clients = new Set();
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
