@@ -2421,7 +2421,7 @@ function setPlane(id) {
     custom.userData.rotor=rotor; custom.userData.tailRotor=tailRotor;
     visualDetail = makeVehicleDetails(custom, cur); custom.userData.keepVisuals = [visualDetail];
     window.__skyUpgradeModels(custom);
-    if (cur.id === 'heli_h125' && window.__skyAttachModel) window.__skyAttachModel(custom, 'NP_Medium_Utility_Helicopter.glb', 1, true);
+    if (cur.id === 'heli_h125' && window.__skyAttachModel) window.__skyAttachModel(custom, 'NP_Medium_Utility_Helicopter_Enhanced.glb', 1, true);
     return;
   }
   const m = new THREE.MeshPhongMaterial({ color: cur.col, shininess: 70 }), d = lam(0x2b3037);
@@ -3747,6 +3747,8 @@ setEnvironment(env.weather, env.time);
   addBaseModel('NP_Rocks_Grass_Environment.glb', -350, 130, 0, 1);
   addBaseModel('NP_Armored_Logistics_Truck.glb', 210, 45, 0, 1);
   addBaseModel('NP_Main_Battle_Tank.glb', -40, 125, 0.45, 1);
+  addBaseModel('NP_Heavy_Battle_Tank.glb', 105, -105, -0.25, 1);
+  addBaseModel('NP_Attack_Helicopter.glb', 350, -255, Math.PI / 2, 1);
 
   /* Модель вертолёта: фюзеляж, кабина, хвостовая балка и вращающиеся винты. */
   function makeHelicopter() {
