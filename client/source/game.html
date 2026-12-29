@@ -2198,7 +2198,7 @@ requestAnimationFrame(frame);
   cloudMat.map.generateMipmaps = true;
 
   /* Подключение к игровым функциям */
-  const shadowsOn = () => window.__skyUpgradeModels(scene);
+  const shadowsOn = () => scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   window.__skyUpgradeModels(plane);
   const oldEnv = setEnvironment, oldQuality = applyQuality, oldVisuals = updateVisuals;
   setEnvironment = (weather, time, wind) => {
@@ -3651,7 +3651,7 @@ setEnvironment(env.weather, env.time);
   sbObstacle(315, -95, 40, 40, 50);
 
   // Радиолокационный купол и вращающаяся антенна.
-  sbBox(20, 4, 20, concreteMat(), -335, 2, -340);
+  sbBox(20, 4, 20, lam(0x777b78), -335, 2, -340);
   const radome = new THREE.Mesh(new THREE.SphereGeometry(17, 24, 16), new THREE.MeshLambertMaterial({ color: 0xd3d8d9 }));
   radome.scale.y = 0.72; radome.position.set(-335, 17, -340); secretBase.add(radome);
   const radarMast = new THREE.Group(); radarMast.position.set(-335, 35, -340); secretBase.add(radarMast);
