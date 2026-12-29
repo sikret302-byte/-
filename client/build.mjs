@@ -44,3 +44,17 @@ if (existsSync(rawGame)) {
   writeFileSync(join(outputDir, 'index.html'), decodedHtml);
   console.log('Built restored game (' + html.length + ' bytes) from ' + parts.length + ' payload parts');
 }
+
+const modelSourceDir = join(root, 'assets', 'models');
+if (existsSync(modelSourceDir)) {
+  const modelFiles = readdirSync(modelSourceDir).filter(name => name.endsWith('.glb.b64'));
+  if (modelFiles.length) {
+    const publishedModels = join(outputDir, 'assets', 'models');
+    mkdirSync(publishedModels, { recursive: true });
+    for (const name of modelFiles) {
+      const encoded = readFileSync(join(modelSourceDir, name), 'utf8').trim();
+      writeFileSync(join(publishedModels, name.slice(0, -4)), Buffer.from(encoded, 'base64'));
+    }
+    console.log('Published ' + modelFiles.length + ' GLB model asset(s).');
+  }
+}
