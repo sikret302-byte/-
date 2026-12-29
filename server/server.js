@@ -160,7 +160,7 @@ function handle(ws, raw) {
     let p=[0,0,0],q=[0,0,0,1];
     if(mode!=='lobby'){
       if(!validVector(m.p,3)||!validVector(m.q,4))return;
-      p=m.p.map((v,i)=>Math.max(i===1?0:-24000,Math.min(24000,v)));
+      p=m.p.map((v,i)=>Math.max(i===1?0:-1000000,Math.min(1000000,v)));
       q=m.q.slice();const len=Math.hypot(...q);if(len<0.0001)return;q=q.map(v=>v/len);
     }
     player.state={mode,p,q,vehicle:cleanText(m.vehicle,32),heli:!!m.heli};
