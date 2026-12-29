@@ -4,6 +4,21 @@
 const http = require('http');
 const { WebSocketServer, WebSocket } = require('ws');
 const crypto = require('crypto');
+let savePool = null;
+let saveDbReady = Promise.resolve(false);
+if (process.env.DATABASE_URL) {
+  const { Pool } = require('pg');
+  savePool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 7000 });
+  savePool.on('error', err => console.error('Cloud-save database pool error:', err.message));
+  saveDbReady = savePool.query(`CREATE TABLE IF NOT EXISTS sky_player_saves (
+    save_id VARCHAR(64) PRIMARY KEY,
+    save_data JSONB NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`).then(() => { console.log('Cloud-save database is ready'); return true; })
+    .catch(err => { console.error('Cloud-save database initialization failed:', err.message); return false; });
+} else {
+  console.warn('DATABASE_URL is not set; cloud saves are disabled (local browser saves remain available).');
+}
 
 const PORT = Number(process.env.PORT || 10000);
 const MAX_PLAYERS = Math.max(2, Math.min(64, Number(process.env.MAX_PLAYERS || 32)));
@@ -53,6 +68,17 @@ function roomFor(name) { let room=rooms.get(name); if(!room){room=new Map();room
 function broadcast(room, except, obj) { const payload=JSON.stringify(obj); for(const ws of room.values()) if(ws!==except&&ws.readyState===WebSocket.OPEN) ws.send(payload); }
 function cleanText(value, max) { return String(value || '').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,max); }
 function validVector(v,n) { return Array.isArray(v)&&v.length===n&&v.every(x=>typeof x==='number'&&Number.isFinite(x)); }
+function normalizeSaveBundle(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input) || !input.data || typeof input.data !== 'object') return null;
+  const data = {};
+  for (const key of ['cfg', 'records', 'hangar']) {
+    if (Object.prototype.hasOwnProperty.call(input.data, key)) data[key] = input.data[key];
+  }
+  const bundle = { version: 2, updatedAt: new Date().toISOString(), data };
+  const encoded = JSON.stringify(bundle);
+  if (Buffer.byteLength(encoded, 'utf8') > 48000) return null;
+  return bundle;
+}
 function leave(ws) {
   const p=ws.player; if(!p)return;
   const room=rooms.get(p.room);
@@ -79,6 +105,55 @@ function handle(ws, raw) {
   if(m.type==='ping'){safeSend(ws,{type:'pong',at:Date.now()});return;}
   const player=ws.player;if(!player){safeSend(ws,{type:'error',message:'Сначала подключись к комнате.'});return;}
   const room=rooms.get(player.room);if(!room)return;
+  if (m.type === 'load_save') {
+    const token = String(m.token || '');
+    if (!/^[a-f0-9]{64}$/.test(token)) { safeSend(ws,{type:'save_error',message:'Неверный ключ сохранения.'}); return; }
+    ws.saveToken = token;
+    if (!savePool) { safeSend(ws,{type:'save_error',message:'Облачная база ещё не подключена.'}); return; }
+    saveDbReady.then(async ready => {
+      if (!ready) throw new Error('База сохранений пока не готова.');
+      const result = await savePool.query('SELECT save_data FROM sky_player_saves WHERE save_id = $1',[token]);
+      safeSend(ws,{type:'save_loaded',data:result.rows[0] ? result.rows[0].save_data : null});
+    }).catch(err => { console.error('Cloud-save load failed:',err.message); safeSend(ws,{type:'save_error',message:'Не удалось загрузить прогресс.'}); });
+    return;
+  }
+  if (m.type === 'save_write') {
+    const token = String(m.token || '');
+    if (!ws.saveToken || token !== ws.saveToken || !/^[a-f0-9]{64}$/.test(token)) { safeSend(ws,{type:'save_error',message:'Ключ сохранения не подтверждён.'}); return; }
+    const now = Date.now();
+    if (now - (ws.lastCloudSaveAt || 0) < 700) return;
+    ws.lastCloudSaveAt = now;
+    if (!savePool) { safeSend(ws,{type:'save_error',message:'Облачная база ещё не подключена.'}); return; }
+    const bundle = normalizeSaveBundle(m.data);
+    if (!bundle) { safeSend(ws,{type:'save_error',message:'Сохранение слишком большое или повреждено.'}); return; }
+    saveDbReady.then(async ready => {
+      if (!ready) throw new Error('База сохранений пока не готова.');
+      await savePool.query(
+        'INSERT INTO sky_player_saves (save_id,save_data,updated_at) VALUES ($1,$2::jsonb,NOW()) ON CONFLICT (save_id) DO UPDATE SET save_data=EXCLUDED.save_data,updated_at=NOW()',
+        [token,JSON.stringify(bundle)]
+      );
+      safeSend(ws,{type:'save_saved',updatedAt:bundle.updatedAt});
+    }).catch(err => { console.error('Cloud-save write failed:',err.message); safeSend(ws,{type:'save_error',message:'Не удалось записать прогресс.'}); });
+    return;
+  }
+  if(m.type==='emote') {
+    const now=Date.now(); if(now-(ws.lastEmoteAt||0)<900)return; ws.lastEmoteAt=now;
+    const emote=String(m.emote||'');
+    if(!['👋','😎','😂','🚀','🫡'].includes(emote))return;
+    broadcast(room,null,{type:'emote',id:player.id,name:player.name,emote});
+    return;
+  }
+  if(m.type==='room_fun') {
+    const now=Date.now(); if(now-(ws.lastFunAt||0)<2500)return; ws.lastFunAt=now;
+    const announcements={
+      race: '🏁 '+player.name+' объявил воздушную гонку! Кто первый к взлётной полосе?',
+      show: '🎆 '+player.name+' запускает небесный салют! Смотрите вверх!',
+      formation: '✈ '+player.name+' собирает пилотов на совместное авиашоу!'
+    };
+    const text=announcements[String(m.action||'')];
+    if(text) broadcast(room,null,{type:'room_fun',id:player.id,name:player.name,text});
+    return;
+  }
   if(m.type==='state'){
     const now=Date.now();if(now-ws.lastStateAt<35)return;ws.lastStateAt=now;
     const mode=['lobby','foot','vehicle'].includes(m.mode)?m.mode:'lobby';
