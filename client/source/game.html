@@ -63,6 +63,56 @@ body.touch #info{display:none}
 @media (max-width:760px){#gauges canvas{width:105px;height:105px}#map{width:120px;height:120px}}
 @media (orientation:landscape) and (max-height:500px){body.touch #msg{bottom:auto;top:8px;width:36%}}
 @media (orientation:portrait){body.touch #gauges{bottom:200px}body.touch #msg{bottom:295px;width:92%}}
+
+/* SKYFLY launcher and 3D garage */
+#sMain.screen{align-items:stretch;justify-content:stretch;padding:clamp(12px,3vw,38px);overflow:auto;background:radial-gradient(ellipse at 82% 48%,rgba(20,83,123,.32),transparent 48%),linear-gradient(135deg,rgba(3,12,22,.94),rgba(5,17,30,.83))}
+#sMain .main-shell{width:min(1260px,100%);margin:auto;padding:clamp(18px,3vw,36px);border:1px solid #76bae247;border-radius:24px;background:linear-gradient(145deg,rgba(8,23,39,.95),rgba(6,17,30,.88));box-shadow:0 28px 90px #0009;backdrop-filter:blur(15px)}
+.main-header{display:flex;align-items:center;gap:14px;padding-bottom:22px;border-bottom:1px solid #81badc33}
+.main-brand-mark{display:grid;place-items:center;width:52px;height:52px;border:1px solid #7bcaff;border-radius:16px;background:linear-gradient(145deg,#3279a2,#112b44);box-shadow:0 0 28px #3fa9e933;color:#dff7ff;font-size:26px}
+.main-header h1{font-size:clamp(23px,4vw,42px);line-height:1;letter-spacing:.13em;font-weight:900;color:#f3f9ff;text-shadow:0 2px 18px #6acaff52}.main-kicker{margin:0 0 7px;color:#8dd2f1;font-size:10px;letter-spacing:.28em;font-weight:800}
+.main-header-status{margin-left:auto;padding:8px 12px;border:1px solid #2d654d;border-radius:999px;background:#0e2c22;color:#a1efc6;font-size:11px;letter-spacing:.08em}.main-header-status i{display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#4cde8d;box-shadow:0 0 10px #4cde8d}
+.main-grid{display:grid;grid-template-columns:minmax(250px,.78fr) minmax(0,1.35fr);gap:clamp(16px,3vw,34px);padding-top:24px}.main-nav{display:flex;flex-direction:column;gap:9px}
+.main-section-label,.map-eyebrow{margin:0 0 4px;color:#79a9c4;font-size:10px;font-weight:800;letter-spacing:.2em}
+.main-nav-btn{display:flex;align-items:center;gap:12px;width:100%;min-height:61px;padding:10px 13px;border:1px solid #294c68;border-radius:13px;background:linear-gradient(120deg,#10283e,#0b1b2c);color:#e9f6ff;text-align:left;font:700 15px system-ui;cursor:pointer;transition:transform .18s,border-color .18s,background .18s}
+.main-nav-btn:hover{transform:translateX(3px);border-color:#73c5f2;background:linear-gradient(120deg,#173b58,#10283e)}.main-nav-btn .nav-no{display:grid;place-items:center;width:31px;height:31px;flex:none;border-radius:9px;background:#1c4562;color:#9bddff;font:800 11px system-ui}
+.main-nav-btn .nav-copy{flex:1}.main-nav-btn small{display:block;margin-top:3px;color:#91abc0;font-size:11px;font-weight:500}.main-nav-btn .nav-arrow{color:#7bcaff;font-size:22px}
+#mainHangarMount{margin-top:2px}#mainHangarMount .main-nav-btn{border-color:#397f9e;background:linear-gradient(115deg,#153e55,#102438)}
+.main-save{margin-top:auto;padding:11px 13px;border:1px solid #245b49;border-radius:12px;background:#0b241f;color:#9edbb2;font-size:12px;line-height:1.5}
+.main-map-card{position:relative;min-height:390px;overflow:hidden;border:1px solid #345d7a;border-radius:17px;background:#0d2133;box-shadow:inset 0 0 35px #0007}
+.main-map-head{position:absolute;z-index:2;top:13px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}.main-map-title{font-weight:800;font-size:13px;color:#eaf6ff;letter-spacing:.06em;text-shadow:0 1px 5px #000}
+.main-map-coord{padding:5px 8px;border:1px solid #5482a0;border-radius:7px;background:#061522c9;color:#a9d6ed;font-size:10px}#menuMap{display:block;width:100%;height:100%;min-height:390px}
+.main-map-footer{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 12px;border:1px solid #47708c;border-radius:11px;background:#05111cd6;backdrop-filter:blur(8px)}.main-map-footer b{font-size:12px}.main-map-footer small{display:block;margin-top:3px;color:#9bb6c9;font-size:10px}.map-live{color:#81e8b2;font-size:10px;font-weight:800;letter-spacing:.1em}
+#sHangar.screen{align-items:center;justify-content:center;padding:12px;background:radial-gradient(ellipse at 50% 15%,rgba(21,83,121,.28),transparent 58%),rgba(2,9,16,.84)}
+#sHangar .hangar-panel{width:min(1240px,100%);max-height:min(94vh,920px);padding:clamp(12px,2vw,22px);text-align:left;overflow:hidden;background:linear-gradient(145deg,rgba(10,24,39,.98),rgba(6,16,27,.98));border-color:#3a6885}
+.hangar-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}.hangar-head h2{margin:0 0 4px;font-size:26px}.hangar-head p{margin:0;color:#8eaec2;font-size:12px}.hangar-balance{padding:8px 12px;border:1px solid #5a7657;border-radius:10px;background:#172a21;color:#ffe18b;font-size:13px;font-weight:800;white-space:nowrap}
+.hangar-layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);gap:16px;min-height:0}.showcase-column,.fleet-column{min-width:0}
+.showcase-stage{position:relative;height:clamp(240px,38vh,390px);overflow:hidden;border:1px solid #315c77;border-radius:15px;background:radial-gradient(ellipse at 50% 50%,#1b3c51,#0a1a28 70%);touch-action:none}
+#hangarView{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#hangarView:active{cursor:grabbing}.showcase-hint{position:absolute;left:12px;bottom:11px;padding:6px 9px;border:1px solid #426780;border-radius:8px;background:#071521c9;color:#b8d5e4;font-size:10px;pointer-events:none}
+.showcase-badge{position:absolute;top:11px;left:11px;padding:6px 9px;border:1px solid #5b8299;border-radius:8px;background:#081a29cc;color:#8bd6ff;font-size:9px;font-weight:900;letter-spacing:.15em;pointer-events:none}
+.showcase-details{padding:12px 2px 8px}.showcase-details h3{margin:2px 0 5px;font-size:22px;color:#f3f8ff}.showcase-details p{margin:0;color:#a9c3d4;font-size:12px;line-height:1.5}.showcase-stats{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.showcase-stat{padding:7px 9px;border:1px solid #29485e;border-radius:8px;background:#0d2030;color:#bdd8e9;font-size:10px}.showcase-stat b{color:#fff}.showcase-overline{color:#75b9dc;font-size:9px;font-weight:900;letter-spacing:.18em}
+.fleet-column{display:flex;flex-direction:column;min-height:0}.fleet-tabs{display:flex;gap:8px;margin:0 0 9px}.fleet-tabs .btn{flex:1;margin:0;padding:9px;font-size:13px}
+.fleet-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:clamp(170px,32vh,315px);overflow:auto;padding:1px 4px 3px 1px;overscroll-behavior:contain}
+.fleet-card{min-width:0;padding:8px;border:1px solid #25455b;border-radius:11px;background:linear-gradient(135deg,#102438,#0a1928);transition:border-color .16s,background .16s}.fleet-card.is-preview{border-color:#63b9e9;background:linear-gradient(135deg,#173a51,#0c2131);box-shadow:0 0 18px #37a9df22}
+.fleet-preview{display:block;width:100%;padding:1px;border:0;background:none;color:#eff8ff;text-align:left;cursor:pointer;font:inherit}.fleet-name{display:block;min-height:34px;font-size:12px;font-weight:800;line-height:1.3}
+.fleet-price{display:block;margin:5px 0;color:#ffd989;font-size:10px;font-weight:700}.fleet-description{display:block;min-height:28px;color:#91afc2;font-size:9px;line-height:1.4}
+.fleet-action{width:100%;margin:7px 0 0;padding:7px 6px;border:1px solid #39749a;border-radius:8px;background:#153a55;color:#eef8ff;font:700 10px system-ui;cursor:pointer}.fleet-action:hover:not(:disabled){background:#205777}.fleet-action:disabled{opacity:.56;cursor:default}
+.hangar-code-row{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}.hangar-code-row input{min-width:0;padding:9px;border:1px solid #31546d;border-radius:9px;background:#091827;color:#fff;font-size:14px;user-select:text;-webkit-user-select:text}.hangar-code-row .btn{width:auto;margin:0;padding:8px 12px;font-size:12px}#codeMsg{min-height:18px;margin:6px 0 0;color:#a9d6ee;font-size:11px}
+.hangar-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:9px}.hangar-footer .btn{width:auto;margin:0;padding:8px 14px;font-size:12px}.hangar-footer small{color:#7f9bae;font-size:10px}
+#warn{z-index:22;display:flex;justify-content:center;top:17%;padding:0 12px}.warning-chip{display:inline-flex;align-items:center;gap:10px;max-width:min(700px,94vw);padding:10px 16px;border:1px solid #ff9c55;border-radius:12px;background:linear-gradient(110deg,rgba(57,24,12,.94),rgba(37,22,13,.86));color:#ffd29e;box-shadow:0 5px 28px #0008;font-size:clamp(14px,2vw,20px);letter-spacing:.06em}
+.warning-chip.is-critical{border-color:#ff4457;background:linear-gradient(110deg,rgba(92,9,19,.97),rgba(52,10,22,.93));color:#fff;box-shadow:0 0 32px #ff20334d,0 5px 28px #0009;animation:warningPulse .7s ease-in-out infinite alternate}.warning-icon{width:27px;height:27px;flex:none;color:#ff5967}
+@keyframes warningPulse{from{filter:brightness(.86);transform:scale(.99)}to{filter:brightness(1.22);transform:scale(1.02)}}
+body.critical-alarm:before,body.critical-alarm:after{content:"";position:fixed;z-index:21;top:0;bottom:0;width:min(13vw,150px);pointer-events:none;animation:alarmEdge 1s ease-in-out infinite alternate}
+body.critical-alarm:before{left:0;background:linear-gradient(90deg,rgba(255,24,42,.4),transparent)}body.critical-alarm:after{right:0;background:linear-gradient(270deg,rgba(255,24,42,.4),transparent)}@keyframes alarmEdge{from{opacity:.42}to{opacity:1}}
+.crash-overlay{position:fixed;z-index:25;left:50%;top:38%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 32px));pointer-events:none;animation:crashEntry .4s ease-out both}
+.crash-card{display:flex;align-items:center;gap:14px;padding:16px 18px;border:1px solid #ff4853;border-radius:15px;background:linear-gradient(115deg,rgba(47,8,17,.96),rgba(18,12,20,.94));box-shadow:0 0 38px #ff233447,0 12px 46px #000a}
+.crash-card svg{width:42px;height:42px;flex:none;color:#ff4d57;filter:drop-shadow(0 0 9px #ff4358)}.crash-card small{display:block;color:#ff9a9f;font-size:9px;font-weight:900;letter-spacing:.2em}.crash-card strong{display:block;margin:4px 0;color:#fff;font-size:clamp(17px,3vw,24px);letter-spacing:.08em}.crash-card span{display:block;color:#d4b7bc;font-size:12px}
+@keyframes crashEntry{from{opacity:0;transform:translate(-50%,-43%) scale(.92)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@media(max-width:850px){#sMain .main-grid{grid-template-columns:1fr}#sMain .main-map-card,#menuMap{min-height:250px}.main-nav{display:grid;grid-template-columns:1fr 1fr}.main-section-label,.main-save,#mainHangarMount{grid-column:1/-1}.main-save{margin-top:3px}.main-nav-btn{min-height:55px}.main-map-card{order:-1}}
+@media(max-width:720px){#sHangar .hangar-panel{max-height:96vh;overflow:auto}.hangar-layout{grid-template-columns:1fr}.showcase-stage{height:250px}.fleet-grid{max-height:260px}.hangar-head h2{font-size:21px}.hangar-footer small{display:none}}
+@media(max-width:420px){#sMain .main-shell{padding:14px;border-radius:17px}.main-header-status{font-size:9px;padding:7px}.main-brand-mark{width:43px;height:43px}.main-nav{grid-template-columns:1fr}.main-section-label,.main-save,#mainHangarMount{grid-column:auto}.main-map-footer{align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){.warning-chip.is-critical,.crash-overlay,body.critical-alarm:before,body.critical-alarm:after{animation:none}}
+
 </style>
 
 <style id="skyOnlineStyles">
@@ -111,6 +161,7 @@ body.touch #info{display:none}
 </head>
 <body>
 <div id="flash"></div>
+<div id="crashOverlay" class="crash-overlay hidden" aria-live="assertive"><div class="crash-card"><svg viewBox="0 0 48 48" role="img" aria-label="Тревога"><path d="M24 4 45 42H3L24 4Z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 16v12m0 7v1" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg><div><small>СИСТЕМА АВАРИЙНОГО ОПОВЕЩЕНИЯ</small><strong>КРИТИЧЕСКОЕ ПОВРЕЖДЕНИЕ</strong><span id="crashReason"></span></div></div></div>
 <div id="hud" class="hidden">
   <div id="skyPlayerCompass" aria-label="Компас других игроков">
     <div class="spc-head"><b id="skyCompassCount">ДРУГИЕ ПИЛОТЫ · 0</b><span>ПО НАПРАВЛЕНИЮ КАМЕРЫ</span></div>
@@ -144,14 +195,18 @@ body.touch #info{display:none}
   </div>
 </div>
 
-<div class="screen" id="sMain"><div class="panel">
-  <h1>✈ Небесный пилот</h1><p>Самолёты, патрульные вертолёты, военные базы и секретная Зона 51 на карте 48×48 км.</p><p id="saveInfo" style="white-space:pre-line;font-size:13px;color:#9edbb2;background:#0b241f;border:1px solid #245b49;border-radius:9px;padding:9px;margin:10px 0">💾 Автосохранение прогресса включено.</p>
-  <button class="btn" data-a="scr:sFree">✈ Самолёты<small>Обучение, свободный полёт и миссии на самолётах</small></button>
-  <button class="btn" data-a="scr:sHeli">🚁 Вертолёты<small>Отдельный раздел патрульных вертолётов и баз</small></button>
-  <button class="btn" data-a="scr:sMis">Миссии</button>
-  <button class="btn" data-a="scr:sSet">Настройки</button>
-  <button class="btn" data-a="scr:sCtl">Управление</button>
-</div></div>
+<div class="screen" id="sMain"><div class="main-shell">
+<header class="main-header"><div class="main-brand-mark" aria-hidden="true">✦</div><div><div class="main-kicker">SKYFLY · FLIGHT OPERATIONS</div><h1>НЕБЕСНЫЙ ПОЛЁТ</h1></div><div class="main-header-status"><i></i>СИСТЕМА ГОТОВА</div></header>
+<div class="main-grid"><nav class="main-nav" aria-label="Главное меню"><div class="main-section-label">ПОЛЁТНЫЙ ЦЕНТР</div>
+<button class="main-nav-btn" data-a="scr:sFree"><span class="nav-no">01</span><span class="nav-copy">Самолёты<small>Свободный полёт и миссии</small></span><span class="nav-arrow">›</span></button>
+<button class="main-nav-btn" data-a="scr:sHeli"><span class="nav-no">02</span><span class="nav-copy">Вертолёты<small>Патрульные маршруты и базы</small></span><span class="nav-arrow">›</span></button>
+<button class="main-nav-btn" data-a="scr:sMis"><span class="nav-no">03</span><span class="nav-copy">Миссии<small>Задания и награды</small></span><span class="nav-arrow">›</span></button>
+<div id="mainHangarMount"></div>
+<button class="main-nav-btn" data-a="scr:sSet"><span class="nav-no">04</span><span class="nav-copy">Настройки<small>Графика, звук и управление</small></span><span class="nav-arrow">›</span></button>
+<button class="main-nav-btn" data-a="scr:sCtl"><span class="nav-no">05</span><span class="nav-copy">Управление<small>Клавиатура и сенсорный экран</small></span><span class="nav-arrow">›</span></button>
+<div class="main-save" id="saveInfo">💾 Автосохранение прогресса включено.</div></nav>
+<section class="main-map-card" aria-label="Карта игрового мира"><div class="main-map-head"><div><div class="map-eyebrow">ТАКТИЧЕСКАЯ КАРТА</div><div class="main-map-title">Район полётов · 48 × 48 км</div></div><div class="main-map-coord">ОРЁЛ · ЗОНА 51</div></div><canvas id="menuMap" width="760" height="480" aria-label="Карта аэродромов и рельефа"></canvas><div class="main-map-footer"><div><b>Северный сектор</b><small>7 аэродромов · горы · побережье · военные базы</small></div><span class="map-live">● НА СВЯЗИ</span></div></section>
+</div></div></div>
 
 <div class="screen hidden" id="sFree"><div class="panel">
   <h2>✈ Самолёты — свободный полёт</h2>
@@ -1463,6 +1518,7 @@ const sfx = (function () {
       alarmT -= dt;
       if (alive && alarmT <= 0) {
         if (alarms.stall) { tone(760, 0.16, 'square', 0.18); alarmT = 0.24; }
+        else if (alarms.critical) { tone(960, 0.20, 'square', 0.22); tone(640, 0.24, 'square', 0.20, 0.22); alarmT = 0.72; }
         else if (alarms.low) { tone(520, 0.15, 'square', 0.14); tone(390, 0.15, 'square', 0.14, 0.18); alarmT = 1; }
         else if (alarms.fuel) { tone(660, 0.25, 'triangle', 0.25); alarmT = 2.5; }
       }
@@ -1605,10 +1661,16 @@ function handleEvents() {
   while (events.length) {
     const e = events.shift();
     if (e.type === 'crash') {
-      explode(st.pos); sfx.crash(); plane.visible = false;
       game.done = true;
-      game.crashTimer = 1.3;
+      game.crashTimer = 2.7;
+      game.crashStart = st.pos.clone();
+      game.crashImpactY = Math.max(groundH(st.pos.x, st.pos.z), 0) + 0.55;
+      game.crashHeading = st.hdg;
+      game.crashExploded = false;
       game.crashReason = e.reason;
+      plane.visible = true;
+      $('crashReason').textContent = e.reason;
+      $('crashOverlay').classList.remove('hidden');
     } else if (e.type === 'touchdown') {
       sfx.touchdown(e.sink);
       const s = landingStars(e);
@@ -1624,8 +1686,24 @@ function handleEvents() {
   }
 }
 
+function updateCrashCinematic(dt) {
+  if (!(game.crashTimer > 0) || !game.crashStart) return;
+  const age = 2.7 - game.crashTimer, t = clamp(age / 1.58, 0, 1), ease = t * t * (3 - 2 * t);
+  const heading = game.crashHeading * DEG;
+  st.pos.set(game.crashStart.x + Math.sin(age * 2.3) * t * 3.8,
+    lerp(game.crashStart.y, game.crashImpactY, ease) + Math.sin(age * 5.5) * (1 - t) * 1.5,
+    game.crashStart.z - Math.cos(heading) * t * 3.8);
+  st.quat.setFromEuler(_e.set(-0.22 + t * 0.74, -heading, Math.sin(age * 4.2) * 0.18 + age * 1.2, 'YXZ'));
+  plane.position.copy(st.pos); plane.quaternion.copy(st.quat);
+  if (age >= 1.58 && !game.crashExploded) {
+    game.crashExploded = true; explode(st.pos); sfx.crash(); plane.visible = false;
+  }
+}
+
 function finish(win, title, text, stars, time) {
   game.done = true;
+  $('crashOverlay').classList.add('hidden');
+  document.body.classList.remove('critical-alarm');
   if (win && game.mode !== 'free') {
     const rec = records[game.mode] || { stars: 0, time: 0 };
     rec.stars = Math.max(rec.stars, stars);
@@ -1732,11 +1810,11 @@ function drawMap() {
 
 function alarms() {
   const nearRw = AIRPORTS.some(a => { const p = toRunway(a, st.pos.x, st.pos.z); return Math.abs(p.u) < 1800 && Math.abs(p.v) < 150; });
-  return {
-    stall: st.stallWarn,
-    low: !st.onGround && st.agl < 70 && st.vs < -2 && !(nearRw && st.gear),
-    gear: !st.onGround && st.agl < 90 && st.vs < -0.5 && !st.gear,
-    fuel: st.fuel < 0.15
+  const low = !st.onGround && st.agl < 70 && st.vs < -2 && !(nearRw && st.gear);
+  const gear = !st.onGround && st.agl < 90 && st.vs < -0.5 && !st.gear;
+  const fuel = st.fuel < 0.15, engine = !!st.engineFail;
+  return { stall: st.stallWarn, low, gear, fuel, engine,
+    critical: !st.crashed && (st.stallWarn || engine || (!st.onGround && ((low && st.agl < 24) || (gear && st.agl < 28))) || st.fuel < 0.045)
   };
 }
 
@@ -1764,7 +1842,10 @@ function updateHUD(dt, al) {
     if (al.fuel) w.push('МАЛО ТОПЛИВА');
     if (st.engineFail) w.push('ОТКАЗ ДВИГАТЕЛЯ');
   }
-  $('warn').innerHTML = w.join('<br>');
+  const critical = !!al.critical;
+  document.body.classList.toggle('critical-alarm', critical && w.length > 0);
+  const icon = '<svg class="warning-icon" viewBox="0 0 48 48" aria-label="Критическая тревога" role="img"><path d="M24 4 45 42H3L24 4Z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 16v12m0 7v1" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
+  $('warn').innerHTML = w.length ? '<div class="warning-chip' + (critical ? ' is-critical' : '') + '">' + (critical ? icon : '') + '<span>' + w.join(' · ') + '</span></div>' : '';
   const text = isOnFoot
     ? (game.toastT > 0 ? game.toastText : 'Вы на земле: W/S — вперёд/назад, A/D — в стороны, мышь/палец — обзор (персонаж поворачивается за камерой), Q/E — поворот, Shift — бег. V — вернуться в транспорт.')
     : (game.toastT > 0 ? game.toastText : game.goal);
@@ -2063,6 +2144,7 @@ function frame(now) {
   const al = alarms();
   updateCamera(paused ? 0 : dt);
   updateVisuals(paused ? 0 : dt);
+  updateCrashCinematic(dt);
   if (game.state !== 'menu') updateHUD(dt, al);
   syncTransportButton();
   sfx.update(dt, game.state === 'fly' && !isOnFoot, al);
@@ -2577,16 +2659,123 @@ const hangar = document.createElement('div');
 hangar.className = 'screen hidden'; hangar.id = 'sHangar';
 document.body.append(hangar); SCREENS.push('sHangar');
 let hangarTab = 'planes';
-function render() {
-  const tabs = `<div style="display:flex;gap:8px;margin:12px 0"><button class="btn" data-tab="planes" style="flex:1;${hangarTab === 'planes' ? 'border:2px solid #7dc8ff;background:#173b55' : ''}">✈ Самолёты</button><button class="btn" data-tab="helis" style="flex:1;${hangarTab === 'helis' ? 'border:2px solid #7dc8ff;background:#173b55' : ''}">🚁 Вертолёты</button></div>`;
-  const planeList = FLEET.filter(p => !p.heli).map(p => {
-    const own = save.own.includes(p.id);
-    return `<button class="btn" data-h="${p.id}" ${save.sel === p.id || (!own && save.cr < p.price) ? 'disabled style="opacity:.55"' : ''}>${p.name}: ${save.sel === p.id ? 'выбран' : own ? 'выбрать' : 'купить за ' + p.price + ' CR'}<small>Предел ${Math.round(p.vne * 3.6)} км/ч · тяга ${p.T} · манёвренность ${Math.round(p.ag * 100)}%${p.gun ? ' · пушка и ракеты' : ''}</small></button>`;
-  }).join('');
-  const heliList = FLEET.filter(p => p.heli).map(p => { const own = save.own.includes(p.id); return `<button class="btn" data-h="${p.id}" ${save.sel === p.id || (!own && save.cr < p.price) ? 'disabled style="opacity:.55"' : ''}>🚁 ${p.name}: ${save.sel === p.id ? 'выбран' : own ? 'выбрать' : 'купить за ' + p.price + ' CR'}<small>Вертикальный взлёт и посадка · управление тягой и наклоном</small></button>`; }).join('') + `<div style="padding:12px;margin:8px 0;background:#102333;border:1px solid #31536a;border-radius:10px"><b>🚁 Патрули баз</b><p>Вертолёты ИИ продолжают патрулировать базу «Орёл» и Зону 51.</p><small>Купленные вертолёты доступны для самостоятельного полёта.</small></div>`;
-  hangar.innerHTML = `<div class="panel"><h2>Ангар · ${save.cr} CR</h2>${tabs}<h3>${hangarTab === 'planes' ? '✈ Самолёты' : '🚁 Вертолёты'}</h3>${hangarTab === 'planes' ? planeList : heliList}<input id="code" placeholder="Введите код" autocomplete="off" style="width:100%;padding:10px;margin:8px 0;font-size:16px;border-radius:8px;user-select:text;-webkit-user-select:text"><button class="btn" data-code>Активировать код</button><p id="codeMsg"></p><button class="btn" data-a="back">Назад</button></div>`;
+let previewId = save.sel, showroom = null, showroomToken = 0;
+function disposeShowroom() {
+  if (!showroom) return;
+  cancelAnimationFrame(showroom.raf);
+  showroom.renderer.dispose();
+  showroom = null;
 }
-window.openHeliHangar = () => { hangarTab = 'helis'; render(); backStack.push(current); show('sHangar'); };
+function fitShowcaseModel(root) {
+  root.position.set(0,0,0); root.rotation.set(0,0,0); root.scale.set(1,1,1);
+  root.traverse(o => { o.visible = true; });
+  window.__skyUpgradeModels(root);
+  root.updateMatrixWorld(true);
+  let bounds = new THREE.Box3().setFromObject(root), size = bounds.getSize(new THREE.Vector3());
+  const largest = Math.max(size.x,size.y,size.z) || 1, scale = 7.8/largest;
+  root.scale.setScalar(scale); root.updateMatrixWorld(true);
+  bounds = new THREE.Box3().setFromObject(root);
+  const center = bounds.getCenter(new THREE.Vector3());
+  root.position.set(-center.x,-bounds.min.y,-center.z);
+  root.updateMatrixWorld(true);
+  return Math.max(size.x,size.y,size.z)*scale;
+}
+function loadShowcaseModel(id) {
+  if (!showroom) return;
+  const token = ++showroomToken, previous = cur.id;
+  setPlane(id);
+  const source = id === 'c172' ? plane : (custom || plane);
+  const root = source.clone(true);
+  setPlane(previous);
+  root.name = 'SkyFly_Showroom_' + id;
+  showroom.group.clear();
+  const size = fitShowcaseModel(root);
+  showroom.group.add(root); showroom.model = root; showroom.distance = Math.max(10, size*1.65); showroom.targetY = Math.max(1.3,size*.24);
+  showroom.token = token;
+  const file = id === 'su27' ? 'NP_Jet_Fighter_LightCombat.glb' : id === 'heli_h125' ? 'NP_Medium_Utility_Helicopter.glb' : '';
+  if (file && window.__skyLoadGLB) {
+    window.__skyLoadGLB(file).then(imported => {
+      if (!showroom || showroom.token !== token || previewId !== id) return;
+      showroom.group.clear();
+      const importedSize = fitShowcaseModel(imported);
+      showroom.group.add(imported); showroom.model = imported; showroom.distance = Math.max(10,importedSize*1.65); showroom.targetY = Math.max(1.3,importedSize*.24);
+    }).catch(error => console.warn('Не удалось загрузить модель для 3D-ангара ' + file,error));
+  }
+}
+function setShowcaseDetails(vehicle) {
+  $('showcaseName').textContent = vehicle.name;
+  $('showcaseDescription').textContent = vehicle.heli
+    ? 'Осмотрите фюзеляж, кабину и несущий винт. Вертолёт доступен для вертикального взлёта.'
+    : (vehicle.jet ? 'Реактивный самолёт: оцените крыло, кабину, двигатель и подвеску перед покупкой.' : 'Самолёт для свободного полёта и миссий. Осмотрите модель и характеристики.');
+  $('showcaseStats').innerHTML =
+    '<span class="showcase-stat">Предел <b>' + Math.round(vehicle.vne*3.6) + ' км/ч</b></span>' +
+    '<span class="showcase-stat">Тяга <b>' + vehicle.T + '</b></span>' +
+    '<span class="showcase-stat">Манёвренность <b>' + Math.round(vehicle.ag*100) + '%</b></span>' +
+    '<span class="showcase-stat">Стоимость <b>' + (vehicle.price ? vehicle.price.toLocaleString('ru-RU') + ' CR' : 'Бесплатно') + '</b></span>';
+  hangar.querySelectorAll('.fleet-card').forEach(card => card.classList.toggle('is-preview', card.dataset.id === vehicle.id));
+  loadShowcaseModel(vehicle.id);
+}
+function createShowroom() {
+  disposeShowroom();
+  const canvas = $('hangarView');
+  if (!canvas) return;
+  const showScene = new THREE.Scene();
+  showScene.background = new THREE.Color(0x0a1927);
+  showScene.fog = new THREE.Fog(0x0a1927,22,56);
+  const camera = new THREE.PerspectiveCamera(34,1,.1,120);
+  const viewRenderer = new THREE.WebGLRenderer({canvas,alpha:true,antialias:cfg.q>0,powerPreference:'low-power'});
+  viewRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.4));
+  viewRenderer.shadowMap.enabled = cfg.q>0;
+  viewRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const hemi = new THREE.HemisphereLight(0xc6e5ff,0x17212a,2.1); showScene.add(hemi);
+  const key = new THREE.DirectionalLight(0xffe2ba,3.2); key.position.set(-7,11,-5); key.castShadow=true; key.shadow.mapSize.set(512,512); showScene.add(key);
+  const rim = new THREE.DirectionalLight(0x55bfff,2.2); rim.position.set(8,5,7); showScene.add(rim);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(36,36),new THREE.MeshStandardMaterial({color:0x152736,roughness:.86,metalness:.18}));
+  floor.rotation.x=-Math.PI/2; floor.position.y=-.13; floor.receiveShadow=true; showScene.add(floor);
+  const grid = new THREE.GridHelper(28,28,0x47728a,0x284356); grid.position.y=-.115; showScene.add(grid);
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(5.3,5.3,.16,64),new THREE.MeshStandardMaterial({color:0x223d4e,metalness:.6,roughness:.43}));
+  pad.position.y=-.04; pad.receiveShadow=true; pad.castShadow=true; showScene.add(pad);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(4.95,.045,8,80),new THREE.MeshStandardMaterial({color:0x62c5ef,emissive:0x14506b,emissiveIntensity:.5,metalness:.35,roughness:.32}));
+  ring.rotation.x=Math.PI/2; ring.position.y=.055; showScene.add(ring);
+  const group = new THREE.Group(); showScene.add(group);
+  showroom={renderer:viewRenderer,scene:showScene,camera,group,model:null,raf:0,distance:14,targetY:1.8,yaw:.8,pitch:.22,drag:false,lastX:0,lastY:0,token:0};
+  let lastFrame=performance.now();
+  const draw=now=>{
+    if(!showroom||!canvas.isConnected)return;
+    const w=Math.max(2,canvas.clientWidth),h=Math.max(2,canvas.clientHeight);
+    if(canvas.width!==Math.round(w*viewRenderer.getPixelRatio())||canvas.height!==Math.round(h*viewRenderer.getPixelRatio())) viewRenderer.setSize(w,h,false);
+    camera.aspect=w/h;camera.updateProjectionMatrix();
+    if(!showroom.drag)showroom.yaw+=Math.min(.04,(now-lastFrame)/1000*.11);
+    lastFrame=now;
+    const d=showroom.distance, cp=Math.cos(showroom.pitch);
+    camera.position.set(Math.sin(showroom.yaw)*d*cp,showroom.targetY+Math.sin(showroom.pitch)*d,Math.cos(showroom.yaw)*d*cp);
+    camera.lookAt(0,showroom.targetY,0);
+    viewRenderer.render(showScene,camera);
+    showroom.raf=requestAnimationFrame(draw);
+  };
+  const point=e=>{if(!showroom)return;showroom.lastX=e.clientX;showroom.lastY=e.clientY;showroom.drag=true;try{canvas.setPointerCapture(e.pointerId)}catch(_){}};
+  canvas.addEventListener('pointerdown',point);
+  canvas.addEventListener('pointermove',e=>{if(!showroom||!showroom.drag)return;showroom.yaw-=(e.clientX-showroom.lastX)*.008;showroom.pitch=clamp(showroom.pitch+(e.clientY-showroom.lastY)*.005,-.05,.72);showroom.lastX=e.clientX;showroom.lastY=e.clientY});
+  const stop=()=>{if(showroom)showroom.drag=false};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
+  canvas.addEventListener('wheel',e=>{if(!showroom)return;e.preventDefault();showroom.distance=clamp(showroom.distance+e.deltaY*.012,8,24)},{passive:false});
+  showroom.raf=requestAnimationFrame(draw);
+}
+function render() {
+  const fleet = FLEET.filter(p => hangarTab === 'helis' ? p.heli : !p.heli);
+  if (!fleet.some(p => p.id === previewId)) previewId = fleet.find(p => p.id === save.sel)?.id || (fleet[0]&&fleet[0].id) || save.sel;
+  const tabs = '<div class="fleet-tabs"><button class="btn" data-tab="planes" style="' + (hangarTab==='planes'?'border:2px solid #7dc8ff;background:#173b55':'') + '">✈ Самолёты</button><button class="btn" data-tab="helis" style="' + (hangarTab==='helis'?'border:2px solid #7dc8ff;background:#173b55':'') + '">🚁 Вертолёты</button></div>';
+  const cards = fleet.map(p => {
+    const owned=save.own.includes(p.id), selected=save.sel===p.id;
+    const description=p.heli?'Вертикальный взлёт · патруль · транспорт':('Предел '+Math.round(p.vne*3.6)+' км/ч · '+(p.gun?'пушка и ракеты':'свободный полёт'));
+    const action=selected?'Выбрано':owned?'Выбрать':save.cr>=p.price?'Купить за '+p.price.toLocaleString('ru-RU')+' CR':'Нужно '+p.price.toLocaleString('ru-RU')+' CR';
+    return '<article class="fleet-card '+(previewId===p.id?'is-preview':'')+'" data-id="'+p.id+'"><button type="button" class="fleet-preview" data-preview="'+p.id+'" aria-pressed="'+(previewId===p.id)+'"><span class="fleet-name">'+(p.heli?'🚁 ':'✈ ')+p.name+'</span><span class="fleet-price">'+(p.price?p.price.toLocaleString('ru-RU')+' CR':'Базовый самолёт · бесплатно')+'</span><span class="fleet-description">'+description+'</span></button><button type="button" class="fleet-action" data-h="'+p.id+'" '+(selected||(!owned&&save.cr<p.price)?'disabled':'')+'>'+action+'</button></article>';
+  }).join('');
+  const patrol=hangarTab==='helis'?'<div style="padding:10px;margin-top:8px;background:#102333;border:1px solid #31536a;border-radius:10px;font-size:11px"><b>🚁 Патрули баз</b><p style="margin:5px 0 0">ИИ продолжает охранять базу «Орёл» и Зону 51.</p></div>':'';
+  hangar.innerHTML='<div class="panel hangar-panel"><div class="hangar-head"><div><h2>3D-ангар и магазин</h2><p>Выберите модель, перетащите для осмотра, прокрутите колесо для приближения.</p></div><div class="hangar-balance">'+save.cr.toLocaleString('ru-RU')+' CR</div></div><div class="hangar-layout"><section class="showcase-column"><div class="showcase-stage"><canvas id="hangarView" aria-label="Интерактивная трёхмерная модель транспорта"></canvas><span class="showcase-badge">3D · ВРАЩАЙТЕ МОДЕЛЬ</span><span class="showcase-hint">Зажмите и вращайте · колесо — масштаб</span></div><div class="showcase-details"><span class="showcase-overline">ОСМОТР ТРАНСПОРТА</span><h3 id="showcaseName"></h3><p id="showcaseDescription"></p><div class="showcase-stats" id="showcaseStats"></div></div></section><section class="fleet-column">'+tabs+'<div class="fleet-grid">'+cards+'</div>'+patrol+'<div class="hangar-code-row"><input id="code" placeholder="Введите код" autocomplete="off"><button class="btn" data-code>Активировать код</button></div><p id="codeMsg"></p><div class="hangar-footer"><button class="btn" data-a="back">Назад</button><small>Модель можно осмотреть до покупки</small></div></section></div></div>';
+  createShowroom();
+  const selected=FLEET.find(p=>p.id===previewId);
+  if(selected)setShowcaseDetails(selected);
+}window.openHeliHangar = () => { hangarTab = 'helis'; render(); backStack.push(current); show('sHangar'); };
 window.startHelicopterFlight = () => {
   const available = FLEET.find(p => p.id === save.sel && p.heli && save.own.includes(p.id)) || FLEET.find(p => p.heli && save.own.includes(p.id));
   if (!available) { toast('Сначала купите вертолёт в ангаре.', 5); window.openHeliHangar(); return; }
@@ -2609,6 +2798,13 @@ hangar.addEventListener('click', e => {
     $('codeMsg').textContent = text;
     return;
   }
+  const preview = e.target.closest('[data-preview]');
+  if (preview) {
+    previewId = preview.dataset.preview;
+    const vehicle = FLEET.find(x => x.id === previewId);
+    if (vehicle) setShowcaseDetails(vehicle);
+    return;
+  }
   const tab = e.target.closest('[data-tab]');
   if (tab) { hangarTab = tab.dataset.tab; render(); return; }
   const b = e.target.closest('[data-h]'); if (!b) return;
@@ -2617,9 +2813,22 @@ hangar.addEventListener('click', e => {
   save.sel = p.id; persist(); setPlane(p.id); render();
 });
 const open = document.createElement('button');
-open.className = 'btn'; open.dataset.a = 'scr:sHangar'; open.textContent = '🛩 Ангар и магазин';
-$('sMain').querySelector('.panel p').after(open);
-open.addEventListener('click', render);
+open.className = 'main-nav-btn'; open.dataset.a = 'scr:sHangar'; open.innerHTML = '<span class="nav-no">06</span><span class="nav-copy">Ангар и магазин<small>Осмотр и выбор транспорта</small></span><span class="nav-arrow">›</span>';
+$('mainHangarMount').append(open);
+open.addEventListener('click', () => { hangarTab = cur.heli ? 'helis' : 'planes'; render(); });
+function drawMenuMap() {
+  const canvas = $('menuMap'); if (!canvas || !mapBg) return;
+  const g = canvas.getContext('2d'), w = canvas.width, h = canvas.height;
+  g.clearRect(0,0,w,h); g.drawImage(mapBg,0,0,w,h); g.fillStyle='rgba(5,16,26,.15)'; g.fillRect(0,0,w,h);
+  const px=x=>(x+MAP/2)/MAP*w, py=z=>(z+MAP/2)/MAP*h;
+  g.strokeStyle='rgba(150,216,246,.18)'; g.lineWidth=1;
+  for(let x=0;x<=w;x+=48){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}
+  for(let y=0;y<=h;y+=48){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
+  const route=[0,5,6,2,1,0];g.beginPath();route.forEach((id,i)=>{const a=AIRPORTS[id];if(!a)return;const x=px(a.x),y=py(a.z);if(!i)g.moveTo(x,y);else g.lineTo(x,y)});
+  g.strokeStyle='rgba(86,211,255,.76)';g.lineWidth=2.5;g.setLineDash([8,7]);g.stroke();g.setLineDash([]);
+  for(const a of AIRPORTS){const x=px(a.x),y=py(a.z);g.beginPath();g.arc(x,y,12,0,Math.PI*2);g.fillStyle='rgba(55,187,232,.18)';g.fill();g.beginPath();g.arc(x,y,4.5,0,Math.PI*2);g.fillStyle=a.name.includes('Зона 51')?'#ffbd67':'#d9f5ff';g.fill();g.strokeStyle='#0a1c29';g.lineWidth=2;g.stroke();g.font='700 11px system-ui';g.textAlign='left';g.fillStyle='rgba(4,14,22,.82)';g.fillText(a.name,x+8,y-7);g.fillStyle='#f0f8ff';g.fillText(a.name,x+7,y-8)}
+}
+drawMenuMap();window.addEventListener('resize',drawMenuMap);
 
 /* военные миссии */
 const mil = (id, title, desc, reward, list) => MISSIONS.push({

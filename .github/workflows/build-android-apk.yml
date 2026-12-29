@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "client/android/**"
+      - "client/source/game.html"
+      - "client/assets/models/**"
       - ".github/workflows/build-android-apk.yml"
 jobs:
   build:
