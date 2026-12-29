@@ -225,12 +225,48 @@ body.touch #info{display:none}
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 'use strict';
 if (!window.THREE) {
   document.body.innerHTML = '<div class="screen"><div class="panel"><h2>Не удалось загрузить Three.js</h2><p>Для первого запуска нужен интернет. Проверьте подключение и обновите страницу.</p></div></div>';
   throw new Error('Three.js не загружен');
 }
+window.__skyLoadGLB = function (filename) {
+  return new Promise((resolve, reject) => {
+    if (!window.THREE || !THREE.GLTFLoader) return reject(new Error('GLTFLoader не загружен'));
+    window.__skyGLTFLoader = window.__skyGLTFLoader || new THREE.GLTFLoader();
+    window.__skyGLTFLoader.load('/assets/models/' + filename, result => resolve(result.scene), undefined, reject);
+  });
+};
+window.__skyAttachModel = function (target, filename, scale, spinRotor) {
+  const original = [...target.children];
+  const keep = new Set(target.userData.flames || []);
+  window.__skyLoadGLB(filename).then(root => {
+    if (!target.parent) return;
+    root.scale.setScalar(scale);
+    root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    target.add(root);
+    for (const child of original) if (!keep.has(child)) child.visible = false;
+    if (/NP_Jet_Fighter_LightCombat\.glb/.test(filename)) {
+      const gearParts = [];
+      root.traverse(o => { if (o.isMesh && /(landing gear|wheel tire|wheel hub)/i.test(o.name)) gearParts.push(o); });
+      window.__skyCurrentImportedGear = gearParts;
+    }
+    if (spinRotor) {
+      const blades = [];
+      root.traverse(o => { if (o.isMesh && /main rotor blade/i.test(o.name)) blades.push(o); });
+      if (blades.length) {
+        const rotor = new THREE.Group();
+        rotor.name = 'skyPilot_imported_main_rotor';
+        rotor.position.set(0, 3.48, 0.25);
+        root.add(rotor); root.updateMatrixWorld(true);
+        for (const blade of blades) rotor.attach(blade);
+        target.userData.rotor = rotor;
+      }
+    }
+  }).catch(error => console.warn('Не удалось загрузить 3D-модель ' + filename, error));
+};
 
 /* ================= НАСТРОЙКИ И УТИЛИТЫ ================= */
 const $ = id => document.getElementById(id);
@@ -1722,10 +1758,12 @@ function updateVisuals(dt) {
   model.elev.rotation.x = -input.pitch * 0.4;
   model.rud.rotation.y = input.yaw * 0.4;
   model.flapL.rotation.x = model.flapR.rotation.x = st.flapPos * 0.6;
+  const importedJetVisual = window.__skyCurrentVehicle && window.__skyCurrentVehicle.id === 'su27';
   for (const leg of model.gear) {
     leg.rotation.x = (1 - st.gearPos) * 1.5;
-    leg.visible = st.gearPos > 0.05;
+    leg.visible = !importedJetVisual && st.gearPos > 0.05;
   }
+  for (const part of window.__skyCurrentImportedGear || []) part.visible = st.gearPos > 0.05;
   model.strobe.visible = (performance.now() % 1200) < 100;
   const gh = Math.max(groundH(st.pos.x, st.pos.z), 0);
   model.shadow.position.set(st.pos.x, gh + 0.12, st.pos.z);
@@ -2113,6 +2151,7 @@ let custom = null;
 function setPlane(id) {
   cur = FLEET.find(p => p.id === id) || FLEET.find(p => p.id === 'c172') || FLEET[0];
   window.__skyCurrentVehicle = cur;
+  window.__skyCurrentImportedGear = [];
   Object.assign(PH, { S: cur.S, Tmax: cur.T, cd0: cur.cd });
   if (custom) plane.remove(custom);
   custom = null;
@@ -2135,6 +2174,7 @@ function setPlane(id) {
     for(let i=0;i<4;i++){ const blade=new THREE.Mesh(new THREE.BoxGeometry(.16,.045,cur.id==='heli_mi8'?6.1:5.1),dark); blade.rotation.y=i*Math.PI/2; blade.position.y=.02; rotor.add(blade); }
     const tailRotor=new THREE.Group(); tailRotor.position.set(.18,.3,3.55); custom.add(tailRotor); const tb=new THREE.Mesh(new THREE.BoxGeometry(.08,.12,1.05),dark); tailRotor.add(tb); const tb2=tb.clone(); tb2.rotation.x=Math.PI/2; tailRotor.add(tb2);
     custom.userData.rotor=rotor; custom.userData.tailRotor=tailRotor;
+    if (cur.id === 'heli_h125' && window.__skyAttachModel) window.__skyAttachModel(custom, 'NP_Medium_Utility_Helicopter.glb', 1, true);
     return;
   }
   const m = new THREE.MeshPhongMaterial({ color: cur.col, shininess: 70 }), d = lam(0x2b3037);
@@ -2197,6 +2237,7 @@ function setPlane(id) {
   });
   if (!cur.jet && !cur.heli) { custom.add(model.prop, model.disc); model.prop.visible = true; model.disc.visible = false; }
   else { model.prop.visible = false; model.disc.visible = false; }
+  if (cur.id === 'su27' && window.__skyAttachModel) window.__skyAttachModel(custom, 'NP_Jet_Fighter_LightCombat.glb', 0.8, false);
   plane.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = true; });
 }
 window.__skyUpdateVehicleVisuals = (dt, run) => {
@@ -3399,6 +3440,24 @@ setEnvironment(env.weather, env.time);
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(64, 16), new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide }));
   sign.position.set(0, 22, 540); secretBase.add(sign);
   secretBase.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  const addBaseModel = (file, x, z, rotation = 0, scale = 1) => {
+    if (!window.__skyLoadGLB) return;
+    window.__skyLoadGLB(file).then(root => {
+      root.position.set(x, 0.45, z); root.rotation.y = rotation; root.scale.setScalar(scale);
+      root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      secretBase.add(root);
+    }).catch(error => console.warn('Не удалось загрузить модель базы ' + file, error));
+  };
+  // Дополнительные GLB-объекты стоят на свободных участках и не участвуют в физике.
+  addBaseModel('NP_Hardened_Aircraft_Hangar.glb', 235, -265, Math.PI, 1);
+  addBaseModel('NP_Base_Observation_Tower.glb', 315, -165, 0, 1.2);
+  addBaseModel('NP_Field_Barracks.glb', 245, 155, 0, 1);
+  addBaseModel('NP_Supply_Warehouse_Containers.glb', -255, 190, Math.PI, 1);
+  addBaseModel('NP_Base_Perimeter_Defences.glb', -420, 40, 0, 1);
+  addBaseModel('NP_Runway_Apron_Segment.glb', 5, 140, 0, 1);
+  addBaseModel('NP_Field_Terrain_Kit.glb', 410, 255, 0, 1);
+  addBaseModel('NP_Rocks_Grass_Environment.glb', -350, 130, 0, 1);
+  addBaseModel('NP_Armored_Logistics_Truck.glb', 210, 45, 0, 1);
 
   /* Модель вертолёта: фюзеляж, кабина, хвостовая балка и вращающиеся винты. */
   function makeHelicopter() {
@@ -3445,7 +3504,9 @@ setEnvironment(env.weather, env.time);
   for (const x of [-325, -215]) {
     const parked = makeHelicopter(); parked.position.set(area51.x + x, ELEV + 0.4, area51.z + 210); parked.rotation.y = Math.PI; scene.add(parked);
     parked.userData.rotor.rotation.y = 0.25;
+    if (window.__skyAttachModel) window.__skyAttachModel(parked, 'NP_Medium_Utility_Helicopter.glb', 1, true);
   }
+  for (const h of patrolHelis) if (window.__skyAttachModel) window.__skyAttachModel(h.model, 'NP_Medium_Utility_Helicopter.glb', 1, true);
 
   /* Пусковые установки ПВО. Башни визуально наводятся на самолёт. */
   function addLauncher(x, z, baseName) {
