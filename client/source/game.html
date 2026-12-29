@@ -2140,7 +2140,7 @@ requestAnimationFrame(frame);
   window.__skyWaveClock = gerstnerClock; window.__skyWaterNormal = waves;
   water.material.onBeforeCompile = shader => {
     shader.uniforms.skyGerstnerTime = gerstnerClock;
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\\nuniform float skyGerstnerTime;');
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float skyGerstnerTime;');
     shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = vec3(position);
       vec2 wp = position.xy;
       vec2 d1 = normalize(vec2(0.82, 0.57)), d2 = normalize(vec2(-0.31, 0.95)), d3 = normalize(vec2(0.96, -0.28));
@@ -2198,7 +2198,7 @@ requestAnimationFrame(frame);
   cloudMat.map.generateMipmaps = true;
 
   /* Подключение к игровым функциям */
-  const shadowsOn = () => window.__skyUpgradeModels(custom);
+  const shadowsOn = () => window.__skyUpgradeModels(scene);
   window.__skyUpgradeModels(plane);
   const oldEnv = setEnvironment, oldQuality = applyQuality, oldVisuals = updateVisuals;
   setEnvironment = (weather, time, wind) => {
@@ -3049,7 +3049,7 @@ setPlane(save.sel);
   ground.material.onBeforeCompile = sh => {
     prev(sh);
     sh.uniforms.skyTerrainSplat = { value: window.__skyTerrainSplat };
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\\nuniform sampler2D skyTerrainSplat;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D skyTerrainSplat;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       vec4 skySplat = texture2D(skyTerrainSplat, vUv);
       vec3 skyLayers = skySplat.r*vec3(0.92,1.02,0.86) + skySplat.g*vec3(1.08,0.92,0.72) + skySplat.b*vec3(0.84,0.85,0.82) + skySplat.a*vec3(1.12,1.14,1.18);
@@ -3627,7 +3627,7 @@ setEnvironment(env.weather, env.time);
     sbBox(92, 15, 54, oliveDark, x, 7.5, z);
     sbBox(96, 2.2, 58, olive, x, 15.8, z);
     sbBox(48, 10, 2.5, steel, x, 5.2, z + 28.5);
-    sbBox(34, 8, 1.2, darken(0x20262b), x, 4.5, z + 30);
+    sbBox(34, 8, 1.2, lam(0x20262b), x, 4.5, z + 30);
     sbObstacle(x, z, 100, 62, 19);
     // Жёлтые направляющие на дверях ангара.
     for (const dx of [-39, 39]) sbBox(1.4, 11, 1.4, lam(0xe1b82e), x + dx, 5.5, z + 29);
@@ -3638,7 +3638,7 @@ setEnvironment(env.weather, env.time);
   sbBox(48, 3, 2, steel, 115, 4, 226);
   for (let i = 0; i < 5; i++) {
     const x = 65 + i * 24;
-    sbBox(5, 6, 6, darken(0x343b3d), x, 15, 228);
+    sbBox(5, 6, 6, lam(0x343b3d), x, 15, 228);
   }
   sbObstacle(115, 265, 145, 85, 16);
 
