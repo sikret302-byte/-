@@ -140,7 +140,7 @@ body.touch #info{display:none}
   <div id="thrWrap"><input id="thr" type="range" min="0" max="100" value="0" aria-label="Газ"></div>
   <div id="tbtns">
     <button data-k="KeyF">Закр</button><button data-k="KeyG">Шасси</button><button data-hold="KeyB">Торм</button><button data-k="KeyC">Вид</button>
-    <button data-hold="KeyQ">◄ Р</button><button data-hold="KeyE">Р ►</button><button data-k="KeyP">❚❚</button><button data-k="KeyR">⟲</button><button data-k="KeyV">Выйти</button>
+    <button data-hold="KeyQ">◄ Р</button><button data-hold="KeyE">Р ►</button><button data-k="KeyP">❚❚</button><button data-k="KeyR">⟲</button><button data-k="Space" data-tank-fire class="hidden">Огонь</button><button data-k="KeyV" data-tank-exit>Выйти</button>
   </div>
 </div>
 
@@ -902,7 +902,11 @@ function syncTransportButton() {
   if (!b) return;
   const active = typeof game !== 'undefined' && game.state === 'fly';
   b.classList.toggle('visible', !!active);
-  b.textContent = tankActive ? '🛩 Вернуться в самолёт (T)' : isOnFoot ? '🚁 Сесть в транспорт (V)' : '🚶 Выйти из транспорта (V)';
+  b.textContent = tankActive ? '🛩 Вернуться в самолёт' : isOnFoot ? '🚁 Сесть в транспорт (V)' : '🚶 Выйти из транспорта (V)';
+  const touchExit = $('tbtns')?.querySelector('[data-tank-exit]');
+  if (touchExit) { touchExit.dataset.k = tankActive ? 'KeyT' : 'KeyV'; touchExit.textContent = tankActive ? 'Самолёт' : 'Выйти'; }
+  const touchFire = $('tbtns')?.querySelector('[data-tank-fire]');
+  if (touchFire) touchFire.classList.toggle('hidden', !tankActive);
   document.body.classList.toggle('foot-mode', isOnFoot);
   const thrWrap = $('thrWrap'), tbtns = $('tbtns');
   if (thrWrap) thrWrap.style.display = isOnFoot && isTouch ? 'none' : '';
@@ -1332,7 +1336,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && gam
 window.addEventListener('beforeunload', e => { if (game.state === 'fly') { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('contextmenu', e => e.preventDefault());
 
-$('transportToggle').addEventListener('click', () => { sfx.init(); sfx.click(); toggleTransport(); });
+$('transportToggle').addEventListener('click', () => { sfx.init(); sfx.click(); if (tankActive) pressKey('KeyT'); else toggleTransport(); });
 
 function pressKey(code) {
   if (code === 'KeyP' || code === 'Escape') return pause();
@@ -1751,7 +1755,7 @@ function updateHUD(dt, al) {
   drawADI();
   if (hudT > 0) return;
   hudT = 0.08;
-  $('rSpd').textContent = Math.round(st.ias * 3.6);
+  $('rSpd').textContent = tankActive ? Math.round(Math.abs(tankSpeed) * 3.6) : Math.round(st.ias * 3.6);
   $('rAlt').textContent = Math.max(0, Math.round(st.pos.y - PH.gearH - ELEV));
   $('rAgl').textContent = Math.round(st.agl);
   $('rVs').textContent = (st.vs > 0.05 ? '+' : '') + st.vs.toFixed(1);
@@ -2024,8 +2028,9 @@ function simulate(dt) {
 }
 
 function updateTank(dt) {
-  const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
-  const turn = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+  let turn = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  if (touch.active) { f = -touch.pitch; turn = touch.roll; }
   tankSpeed = clamp(tankSpeed + f * dt * 8, -7, 12);
   if (!f) tankSpeed *= Math.exp(-dt * 1.8);
   tankYaw += turn * dt * (0.65 + Math.min(1, Math.abs(tankSpeed) / 8));
