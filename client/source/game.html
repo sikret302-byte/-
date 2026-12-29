@@ -761,6 +761,13 @@ function setEnvironment(weather, time, wind) {
 /* ================= САМОЛЁТ (модель из простых фигур) ================= */
 const plane = new THREE.Group();
 const model = {};
+let tankActive = false, tankSpeed = 0, tankYaw = 0, tankLoaded = false;
+const tankRig = new THREE.Group(); tankRig.name = 'playerTank'; tankRig.visible = false; scene.add(tankRig);
+const tankShots = [];
+window.__skyLoadGLB('NP_Heavy_Battle_Tank.glb').then(root => {
+  root.scale.setScalar(0.92); tankRig.add(root); tankLoaded = true;
+  root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+}).catch(e => console.warn('Tank driver model unavailable', e));
 scene.add(plane);
 (function buildPlane() {
   const white = new THREE.MeshPhongMaterial({ color: 0xf2f4f6, shininess: 50 });
@@ -887,7 +894,7 @@ function syncTransportButton() {
   if (!b) return;
   const active = typeof game !== 'undefined' && game.state === 'fly';
   b.classList.toggle('visible', !!active);
-  b.textContent = isOnFoot ? '🚁 Сесть в транспорт (V)' : '🚶 Выйти из транспорта (V)';
+  b.textContent = tankActive ? '🛩 Вернуться в самолёт (T)' : isOnFoot ? '🚁 Сесть в транспорт (V)' : '🚶 Выйти из транспорта (V)';
   document.body.classList.toggle('foot-mode', isOnFoot);
   const thrWrap = $('thrWrap'), tbtns = $('tbtns');
   if (thrWrap) thrWrap.style.display = isOnFoot && isTouch ? 'none' : '';
@@ -1281,7 +1288,7 @@ function landingStars(t) {
 /* ================= УПРАВЛЕНИЕ ================= */
 const keys = {};
 const touch = { pitch: 0, roll: 0, active: false };
-const GAME_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'KeyF', 'KeyG', 'KeyB', 'KeyC', 'KeyP', 'KeyR',
+const GAME_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'KeyF', 'KeyG', 'KeyB', 'KeyC', 'KeyP', 'KeyR', 'KeyT',
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'Space', 'KeyV'];
 
 // Поля ввода (чат, имя, комната и настройки) не должны передавать клавиши игровому управлению.
@@ -1310,6 +1317,7 @@ window.addEventListener('keydown', e => {
   keys[e.code] = true;
   if (!e.repeat) pressKey(e.code);
 });
+renderer.domElement.addEventListener('pointerdown', () => { if (tankActive) fireTank(); });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 document.addEventListener('visibilitychange', () => { if (document.hidden && game.state === 'fly') pause(); });
@@ -1322,6 +1330,18 @@ function pressKey(code) {
   if (code === 'KeyP' || code === 'Escape') return pause();
   if (code === 'KeyR') return restart();
   if (code === 'KeyC') { if (!isOnFoot) game.cam = (game.cam + 1) % 3; camSnap = true; return; }
+  if (code === 'KeyT' && game.state === 'fly' && !isOnFoot && tankLoaded) {
+    if (tankActive) {
+      tankActive = false; tankRig.visible = false; plane.visible = true; st.pos.copy(tankRig.position); st.pos.y += 1;
+      resetPlane({x:st.pos.x,y:st.pos.y,z:st.pos.z,hdg:tankYaw/DEG,gear:true}); toast('Вы вернулись в самолёт.',3);
+    } else if (st.onGround && Math.hypot(st.vel.x,st.vel.z) < 2.5) {
+      tankActive = true; tankRig.position.set(st.pos.x,groundAt(st.pos.x,st.pos.z),st.pos.z); tankYaw = st.hdg*DEG;
+      tankSpeed = 0; tankRig.visible = true; plane.visible = false; camSnap = true;
+      toast('Танк: W/S — ехать, A/D — поворот, Space или клик — огонь, T — вернуться в самолёт.',7);
+    } else toast('Чтобы сесть в танк, остановитесь на земле.',3);
+    return;
+  }
+  if (tankActive) { if (code === 'Space') fireTank(); return; }
   if (code === 'KeyV') return toggleTransport();
   if (isOnFoot || st.crashed) return;
   if (code === 'KeyF') { st.flaps = st.flaps >= 1 ? 0 : st.flaps + 0.5; sfx.click(); }
@@ -1754,6 +1774,12 @@ function updateHUD(dt, al) {
 let camSnap = true;
 const camPos = new V3(), camT = new V3();
 function updateCamera(dt) {
+  if (tankActive) {
+    const dist=11, desired=new V3(tankRig.position.x-Math.sin(tankYaw)*dist,tankRig.position.y+6,tankRig.position.z+Math.cos(tankYaw)*dist);
+    if (camSnap) camera.position.copy(desired); else camera.position.lerp(desired,1-Math.exp(-dt*5));
+    camera.up.set(0,1,0); camera.lookAt(tankRig.position.x,tankRig.position.y+1.3,tankRig.position.z);
+    camera.fov=66; camera.updateProjectionMatrix(); camSnap=false; return;
+  }
   if (isOnFoot) {
     model.body.visible = true; model.cockpit.visible = false;
     const horizontalDistance = 6.4 * Math.cos(footCameraPitch);
@@ -1886,6 +1912,7 @@ function renderMissions() {
 }
 
 function start(mode, opts) {
+  tankActive = false; tankRig.visible = false; tankSpeed = 0;
   isOnFoot = false; footRig.visible = false; syncTransportButton();
   game.mode = mode; game.opts = opts;
   game.step = 0; game.landing = null; game.done = false; game.toastT = 0; game.goal = '';
@@ -1979,12 +2006,36 @@ function simulate(dt) {
   }
 }
 
+function updateTank(dt) {
+  const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+  const turn = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  tankSpeed = clamp(tankSpeed + f * dt * 8, -7, 12);
+  if (!f) tankSpeed *= Math.exp(-dt * 1.8);
+  tankYaw += turn * dt * (0.65 + Math.min(1, Math.abs(tankSpeed) / 8));
+  const nx = tankRig.position.x + Math.sin(tankYaw) * tankSpeed * dt;
+  const nz = tankRig.position.z - Math.cos(tankYaw) * tankSpeed * dt;
+  if (!footBlocked(nx, nz)) { tankRig.position.x = nx; tankRig.position.z = nz; }
+  tankRig.position.y = groundAt(tankRig.position.x, tankRig.position.z);
+  tankRig.rotation.y = tankYaw;
+  for (let i = tankShots.length - 1; i >= 0; i--) {
+    const b = tankShots[i]; b.life -= dt; b.mesh.position.addScaledVector(b.vel, dt); b.vel.y -= 2.5 * dt;
+    if (b.life <= 0) { scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); tankShots.splice(i, 1); }
+  }
+}
+function fireTank() {
+  if (!tankActive || tankShots.length > 5) return;
+  const dir = new V3(Math.sin(tankYaw), 0.12, -Math.cos(tankYaw)).normalize();
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(.15, 10, 8), new THREE.MeshBasicMaterial({color:0xffbd55}));
+  mesh.position.copy(tankRig.position).addScaledVector(dir, 3.6); mesh.position.y += 2.25; scene.add(mesh);
+  tankShots.push({mesh, vel:dir.multiplyScalar(75), life:3.2}); sfx.click();
+}
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = clamp((now - last) / 1000, 0, 0.05);
   last = now;
   if (game.state === 'fly') {
-    if (isOnFoot) updateOnFoot(dt);
+    if (tankActive) updateTank(dt);
+    else if (isOnFoot) updateOnFoot(dt);
     else {
       readControls(dt);
       simulate(dt);
@@ -2019,6 +2070,15 @@ requestAnimationFrame(frame);
   const ground = meshes.find(o => o.material.vertexColors);
   const water = meshes.find(o => o.material.isMeshPhongMaterial && o.geometry.type === 'PlaneGeometry');
   const city = meshes.find(o => o.isInstancedMesh && !treeMeshes.includes(o));
+  /* True planar water reflection; low-resolution target keeps it practical on browser GPUs. */
+  import('https://esm.sh/three@0.149.0/examples/jsm/objects/Reflector.js').then(({ Reflector }) => {
+    const refl = new Reflector(new THREE.PlaneGeometry(MAP, MAP), {
+      clipBias: 0.003, textureWidth: Math.min(1024, innerWidth), textureHeight: Math.min(768, innerHeight), color: 0x7896ae
+    });
+    refl.rotation.x = -Math.PI / 2; refl.position.y = 0.045; refl.renderOrder = 2;
+    refl.material.transparent = true; refl.material.opacity = 0.42; refl.material.depthWrite = false;
+    scene.add(refl); window.__skyPlanarReflection = refl;
+  }).catch(e => console.warn('Planar reflection unavailable', e));
 
   /* Тени */
   renderer.shadowMap.enabled = true;
