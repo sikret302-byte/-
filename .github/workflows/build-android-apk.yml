@@ -5,6 +5,7 @@ on:
     paths:
       - "client/android/**"
       - "client/source/game.html"
+      - "client/build.mjs"
       - "client/assets/models/**"
       - ".github/workflows/build-android-apk.yml"
 jobs:
@@ -24,11 +25,12 @@ jobs:
           npm install --prefix client --no-save --no-package-lock three@0.149.0
           node client/build.mjs
           mkdir -p client/android/app/src/main/assets/models
-          mkdir -p client/android/app/src/main/assets/vendor
+          mkdir -p client/android/app/src/main/assets/vendor/jsm
           cp client/dist/index.html client/android/app/src/main/assets/index.html
           cp client/dist/assets/models/*.glb client/android/app/src/main/assets/models/
           cp client/node_modules/three/build/three.min.js client/android/app/src/main/assets/vendor/three.min.js
-          cp client/node_modules/three/examples/js/loaders/GLTFLoader.js client/android/app/src/main/assets/vendor/GLTFLoader.js
+          cp client/node_modules/three/build/three.module.js client/android/app/src/main/assets/vendor/three.module.js
+          cp -R client/node_modules/three/examples/jsm/. client/android/app/src/main/assets/vendor/jsm/
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
