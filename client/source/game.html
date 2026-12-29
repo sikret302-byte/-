@@ -225,7 +225,6 @@ body.touch #info{display:none}
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 'use strict';
 
@@ -297,12 +296,12 @@ window.__skyUpgradeModels = function (root) {
     if (!mats.some(m => m && m.transparent)) { o.castShadow = true; o.receiveShadow = true; }
   });
 };
+window.__skyGLTFLoaderPromise = import('https://esm.sh/three@0.149.0/examples/jsm/loaders/GLTFLoader.js')
+  .then(mod => { window.__skyGLTFLoader = new mod.GLTFLoader(); return window.__skyGLTFLoader; });
 window.__skyLoadGLB = function (filename) {
-  return new Promise((resolve, reject) => {
-    if (!window.THREE || !THREE.GLTFLoader) return reject(new Error('GLTFLoader не загружен'));
-    window.__skyGLTFLoader = window.__skyGLTFLoader || new THREE.GLTFLoader();
-    window.__skyGLTFLoader.load('/assets/models/' + filename, result => resolve(result.scene), undefined, reject);
-  });
+  return window.__skyGLTFLoaderPromise.then(loader => new Promise((resolve, reject) => {
+    loader.load('/assets/models/' + filename, result => resolve(result.scene), undefined, reject);
+  }));
 };
 window.__skyAttachModel = function (target, filename, scale, spinRotor) {
   const original = [...target.children];
@@ -2936,16 +2935,28 @@ setPlane(save.sel);
     run(mixer, null);
   };
 
-  /* объёмные кучевые облака: дополнительные клубы вокруг каждого */
-  const puffs = [];
+  /* объёмные кучевые облака: инстансные эллипсоиды с мягкой спрайтовой подложкой */
+  const puffs = [], cloudParts = 12;
+  const cloudVolume = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(1, 12, 8),
+    new THREE.MeshLambertMaterial({ color: 0xf2f6fc, transparent: true, opacity: 0.76, depthWrite: false }),
+    90 * cloudParts
+  );
+  cloudVolume.frustumCulled = false;
+  const cloudDummy = new THREE.Object3D(), cloudTint = new THREE.Color();
   clouds.slice(0, 90).forEach((c, i) => {
-    for (let k = 0; k < 4; k++) {
-      const s = new THREE.Sprite(cloudMat), f = 0.45 + hash(i, k) * 0.35;
-      const off = new V3((k - 1.5) * c.scale.x * 0.28, (hash(k, i) - 0.3) * c.scale.y * 0.55, (hash(i + 3, k) - 0.5) * c.scale.x * 0.5);
-      s.scale.set(c.scale.x * f, c.scale.y * f * 1.2, 1);
-      scene.add(s); puffs.push({ s, c, off });
+    for (let k = 0; k < cloudParts; k++) {
+      const a = k / cloudParts * Math.PI * 2 + hash(i, 2) * 6.28;
+      const ring = k < 4 ? 0 : 0.24 + hash(k, i) * 0.24;
+      const f = k < 4 ? 0.38 + hash(i, k) * 0.1 : 0.18 + hash(k, i + 7) * 0.14;
+      const off = new V3(Math.cos(a) * c.scale.x * ring, (hash(i + 11, k) - 0.32) * c.scale.y * 0.58, Math.sin(a) * c.scale.x * ring);
+      const size = new V3(c.scale.x * f, c.scale.y * f * (0.75 + hash(i, k + 13) * 0.5), c.scale.x * f * (0.68 + hash(k + 19, i) * 0.4));
+      puffs.push({ c, off, size, idx: puffs.length });
+      cloudTint.setHSL(0.59, 0.18, 0.89 + hash(i, k + 21) * 0.1);
+      cloudVolume.setColorAt(puffs.length - 1, cloudTint);
     }
   });
+  scene.add(cloudVolume);
 
   /* дым и выхлоп */
   const soft = canvasTex(64, 64, g => {
@@ -2998,7 +3009,14 @@ setPlane(save.sel);
     vis(dt);
     exhaust(dt);
     leaf.visible = cfg.q > 0;
-    for (const p of puffs) { p.s.visible = p.c.visible && full(); p.s.position.copy(p.c.position).add(p.off); }
+    cloudVolume.count = cfg.q === 0 ? 0 : cfg.q === 1 ? 90 * cloudParts * 0.68 : 90 * cloudParts;
+    for (const p of puffs) {
+      cloudDummy.position.copy(p.c.position).add(p.off);
+      cloudDummy.scale.copy(p.size);
+      cloudDummy.updateMatrix();
+      cloudVolume.setMatrixAt(p.idx, cloudDummy.matrix);
+    }
+    cloudVolume.instanceMatrix.needsUpdate = true;
     const res = cfg.q === 2 && !lite ? 4096 : 2048;
     if (sun.shadow.mapSize.x !== res) {
       sun.shadow.mapSize.set(res, res);
@@ -3051,7 +3069,8 @@ setPlane(save.sel);
     sh.uniforms.skyTerrainSplat = { value: window.__skyTerrainSplat };
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D skyTerrainSplat;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      vec4 skySplat = texture2D(skyTerrainSplat, vUv);
+      vec2 skySplatUV = vW.xz / 48000.0 + 0.5;
+      vec4 skySplat = texture2D(skyTerrainSplat, skySplatUV);
       vec3 skyLayers = skySplat.r*vec3(0.92,1.02,0.86) + skySplat.g*vec3(1.08,0.92,0.72) + skySplat.b*vec3(0.84,0.85,0.82) + skySplat.a*vec3(1.12,1.14,1.18);
       diffuseColor.rgb *= skyLayers;`);
     sh.fragmentShader = sh.fragmentShader.replace('diffuseColor.rgb *= k;', `diffuseColor.rgb *= k;
