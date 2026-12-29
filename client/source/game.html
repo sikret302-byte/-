@@ -1160,7 +1160,24 @@ const touch = { pitch: 0, roll: 0, active: false };
 const GAME_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'KeyF', 'KeyG', 'KeyB', 'KeyC', 'KeyP', 'KeyR',
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'Space', 'KeyV'];
 
+// Поля ввода (чат, имя, комната и настройки) не должны передавать клавиши игровому управлению.
+function isTextEntryTarget(target) {
+  const node = target && (target.nodeType === 1 ? target : target.parentElement);
+  return !!(node && (
+    node.isContentEditable ||
+    (node.closest && node.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]'))
+  ));
+}
+
+// Если пилот открыл поле ввода, отпускаем все игровые клавиши.
+document.addEventListener('focusin', e => {
+  if (isTextEntryTarget(e.target)) {
+    for (const k in keys) keys[k] = false;
+  }
+});
+
 window.addEventListener('keydown', e => {
+  if (isTextEntryTarget(e.target)) return;
   if (game.state !== 'fly') {
     if ((e.code === 'KeyP' || e.code === 'Escape') && game.state === 'pause' && !e.repeat) { e.preventDefault(); resume(); }
     return;
