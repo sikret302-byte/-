@@ -4068,6 +4068,279 @@ setEnvironment(env.weather, env.time);
 })();
 </script>
 
+<script id="skyBattlefieldVisuals">
+/* ===== BATTLEFIELD VISUAL UPGRADE: Delta Force-inspired environment ===== */
+(function skyBattlefieldVisuals(){
+  'use strict';
+  if(!window.THREE || typeof scene==='undefined' || typeof renderer==='undefined') return;
+  const T=THREE;
+  try {
+    const clampQ=Math.max(0,Math.min(2,Number(cfg.q)||0));
+    const seeded=(seed)=>{let x=seed>>>0;return ()=>{x=(x+0x6D2B79F5)|0;let t=Math.imul(x^(x>>>15),1|x);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296;}};
+    const rand=seeded(0xD37A2026);
+
+    /* Weathered PBR maps: subtle painted-metal grain, scratches and concrete pores. */
+    const texSize=256, px=texSize*texSize*4;
+    const heightData=new Uint8Array(px), roughData=new Uint8Array(px), normalData=new Uint8Array(px);
+    const noiseAt=(x,y)=>{
+      const a=Math.sin(x*0.117+y*0.091)*17.13;
+      const b=Math.sin(x*0.031-y*0.143)*9.71;
+      return Math.sin(a+b)*0.5+Math.sin(x*0.39+y*0.27)*0.18;
+    };
+    for(let y=0;y<texSize;y++) for(let x=0;x<texSize;x++){
+      const i=(y*texSize+x)*4, n=noiseAt(x,y);
+      const h=Math.max(0,Math.min(255,128+n*30));
+      heightData[i]=heightData[i+1]=heightData[i+2]=h;heightData[i+3]=255;
+      const r=Math.max(0,Math.min(255,194+n*34+(rand()-.5)*24));
+      roughData[i]=roughData[i+1]=roughData[i+2]=r;roughData[i+3]=255;
+      const dx=noiseAt(x+1,y)-noiseAt(x-1,y),dy=noiseAt(x,y+1)-noiseAt(x,y-1);
+      let nx=-dx*.65,ny=-dy*.65,nz=1,l=Math.hypot(nx,ny,nz);nx/=l;ny/=l;nz/=l;
+      normalData[i]=128+Math.round(nx*127);normalData[i+1]=128+Math.round(ny*127);
+      normalData[i+2]=128+Math.round(nz*127);normalData[i+3]=255;
+    }
+    const dataTex=(data)=>{
+      const t=new T.DataTexture(data,texSize,texSize,T.RGBAFormat);
+      t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2.5,2.5);
+      t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;
+      t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t;
+    };
+    const bumpTex=dataTex(heightData), roughTex=dataTex(roughData), normalTex=dataTex(normalData);
+    let colorTex=null;
+    const colorCanvas=document.createElement('canvas');colorCanvas.width=colorCanvas.height=texSize;
+    const colorCtx=colorCanvas.getContext('2d');
+    if(colorCtx){
+      const img=colorCtx.createImageData(texSize,texSize);
+      for(let i=0;i<px;i+=4){const v=roughData[i];img.data[i]=v;img.data[i+1]=v;img.data[i+2]=v;img.data[i+3]=255;}
+      colorCtx.putImageData(img,0,0);
+      colorTex=new T.CanvasTexture(colorCanvas);colorTex.colorSpace=T.SRGBColorSpace;
+      colorTex.wrapS=colorTex.wrapT=T.RepeatWrapping;colorTex.repeat.set(2.5,2.5);
+      colorTex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+    }
+    const seenMaterials=new WeakSet();
+    function detailMaterial(m,isTerrain){
+      if(!m||!m.isMeshStandardMaterial||isTerrain||seenMaterials.has(m)||m.transparent||m.opacity<.98)return;
+      seenMaterials.add(m);
+      if(!m.map&&colorTex)m.map=colorTex;
+      if(!m.bumpMap){m.bumpMap=bumpTex;m.bumpScale=.028;}
+      if(!m.normalMap){m.normalMap=normalTex;m.normalScale.set(.12,.12);}
+      if(!m.roughnessMap)m.roughnessMap=roughTex;
+      m.roughness=Math.max(m.roughness||0,.58);
+      m.needsUpdate=true;
+    }
+    const terrain=scene.children.find(o=>o&&o.isMesh&&o.material&&o.material.vertexColors&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.color);
+    function scanMaterials(){
+      scene.traverse(o=>{
+        if(!o.isMesh)return;
+        const mats=Array.isArray(o.material)?o.material:[o.material];
+        mats.forEach(m=>detailMaterial(m,o===terrain));
+      });
+    }
+    scanMaterials();
+
+    /* Dense, varied low vegetation and broken rock clusters around the existing forests. */
+    const groves=[[-1200,-1800],[-1400,1900],[1600,1500],[-3800,-3000],[1500,-4800],[3800,-4200],[-900,-5600],[1200,4600],[-3600,3800],[6200,-1500]];
+    function suitableGround(x,z){
+      const h=terrainH(x,z);
+      if(h<5||h>180)return false;
+      const bio=biome(x,z);
+      if(bio[0]>.18||bio[1]>.18||bio[2]>.18)return false;
+      if(Math.hypot(x-CITY.x,z-CITY.z)<CITY.r+360)return false;
+      if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r+120)return false;
+      if(Math.abs(x-riverX(z))<145)return false;
+      for(const a of AIRPORTS){
+        const p=toRunway(a,x,z);
+        if(Math.abs(p.u)<1650&&Math.abs(p.v)<470)return false;
+      }
+      return true;
+    }
+    const grassPositions=[],grassColors=[];
+    function tri(a,b,c,col){
+      for(const p of [a,b,c])grassPositions.push(p[0],p[1],p[2]);
+      for(let n=0;n<3;n++)grassColors.push(col[0],col[1],col[2]);
+    }
+    for(let b=0;b<8;b++){
+      const a=b*Math.PI*.785+rand()*.35, h=.55+rand()*.65,w=.075+rand()*.055;
+      const bx=Math.cos(a)*w,bz=Math.sin(a)*w,tx=Math.cos(a+.22)*(.1+rand()*.12),tz=Math.sin(a+.22)*(.1+rand()*.12);
+      const col=[.26+rand()*.15,.31+rand()*.18,.13+rand()*.08];
+      tri([-bx,0,-bz],[bx,0,bz],[tx,h,tz],col);
+      tri([bz,0,-bx],[-bz,0,bx],[-tz,h,tx],col);
+    }
+    const grassGeo=new T.BufferGeometry();
+    grassGeo.setAttribute('position',new T.Float32BufferAttribute(grassPositions,3));
+    grassGeo.setAttribute('color',new T.Float32BufferAttribute(grassColors,3));
+    grassGeo.computeVertexNormals();
+    const grassMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,metalness:0});
+    const grassMesh=new T.InstancedMesh(grassGeo,grassMat,7600);
+    const dummy=new T.Object3D(), grassColor=new T.Color();
+    let grassCount=0,tries=0;
+    while(grassCount<7600&&tries++<76000){
+      const grove=groves[Math.floor(rand()*groves.length)],ang=rand()*Math.PI*2,rad=Math.sqrt(rand())*1180;
+      const x=grove[0]+Math.cos(ang)*rad,z=grove[1]+Math.sin(ang)*rad;
+      if(!suitableGround(x,z)||rand()>.63)continue;
+      const h=terrainH(x,z);
+      dummy.position.set(x,h+.015,z);dummy.rotation.set((rand()-.5)*.12,rand()*Math.PI*2,0);
+      const sc=.65+rand()*1.2;dummy.scale.set(sc,sc,sc);dummy.updateMatrix();
+      grassMesh.setMatrixAt(grassCount,dummy.matrix);
+      grassColor.setHSL(.20+rand()*.09,.34+rand()*.25,.20+rand()*.13);
+      grassMesh.setColorAt(grassCount,grassColor);grassCount++;
+    }
+    grassMesh.count=grassCount;grassMesh.userData.skyQualityFull=grassCount;
+    grassMesh.frustumCulled=false;grassMesh.castShadow=false;grassMesh.receiveShadow=false;scene.add(grassMesh);
+
+    const shrubGeo=new T.IcosahedronGeometry(1,1);shrubGeo.scale(1.35,.82,1.05);
+    const shrubMat=new T.MeshStandardMaterial({color:0x718354,roughness:.98,metalness:0});
+    const shrubs=new T.InstancedMesh(shrubGeo,shrubMat,2100);
+    let shrubCount=0;tries=0;
+    while(shrubCount<2100&&tries++<30000){
+      const grove=groves[Math.floor(rand()*groves.length)],ang=rand()*Math.PI*2,rad=Math.sqrt(rand())*1320;
+      const x=grove[0]+Math.cos(ang)*rad,z=grove[1]+Math.sin(ang)*rad;
+      if(!suitableGround(x,z)||rand()>.75)continue;
+      const h=terrainH(x,z);dummy.position.set(x,h+.55,z);dummy.rotation.set((rand()-.5)*.2,rand()*Math.PI*2,(rand()-.5)*.2);
+      dummy.scale.set(.7+rand()*1.3,.55+rand()*.85,.7+rand()*1.2);dummy.updateMatrix();
+      shrubs.setMatrixAt(shrubCount,dummy.matrix);
+      grassColor.setHSL(.22+rand()*.08,.28+rand()*.22,.18+rand()*.12);
+      shrubs.setColorAt(shrubCount,grassColor);shrubCount++;
+    }
+    shrubs.count=shrubCount;shrubs.userData.skyQualityFull=shrubCount;
+    shrubs.frustumCulled=false;shrubs.castShadow=false;shrubs.receiveShadow=true;scene.add(shrubs);
+
+    const rockGeo=new T.DodecahedronGeometry(1,1);
+    const rockMat=new T.MeshStandardMaterial({color:0x858176,roughness:.96,metalness:.02});
+    const rocks=new T.InstancedMesh(rockGeo,rockMat,1700);
+    let rockCount=0;tries=0;
+    while(rockCount<1700&&tries++<26000){
+      const grove=groves[Math.floor(rand()*groves.length)],ang=rand()*Math.PI*2,rad=Math.sqrt(rand())*1500;
+      const x=grove[0]+Math.cos(ang)*rad,z=grove[1]+Math.sin(ang)*rad;
+      if(!suitableGround(x,z)||rand()>.58)continue;
+      const h=terrainH(x,z),sc=.35+rand()*1.6;
+      dummy.position.set(x,h+sc*.34,z);dummy.rotation.set(rand()*1.1,rand()*Math.PI*2,rand()*1.1);
+      dummy.scale.set(sc*(.8+rand()*.6),sc*(.35+rand()*.45),sc*(.75+rand()*.7));dummy.updateMatrix();
+      rocks.setMatrixAt(rockCount,dummy.matrix);
+      grassColor.setHSL(.10+rand()*.06,.06+rand()*.1,.34+rand()*.16);
+      rocks.setColorAt(rockCount,grassColor);rockCount++;
+    }
+    rocks.count=rockCount;rocks.userData.skyQualityFull=rockCount;
+    rocks.frustumCulled=false;rocks.castShadow=false;rocks.receiveShadow=true;scene.add(rocks);
+
+    /* Military logistics yard: corrugated containers, service crates and concrete barriers. */
+    const eagle=AIRPORTS.find(a=>a.name&&a.name.indexOf('Орёл')===0);
+    if(eagle){
+      const yard=new T.Group();yard.position.set(eagle.x,ELEV,eagle.z);yard.rotation.y=-eagle.hdg* Math.PI/180;scene.add(yard);
+      const containerColors=[0x465746,0x58635d,0x77796d,0x394b55,0x74684f,0x51584d];
+      const containerMaterials=containerColors.map(c=>new T.MeshStandardMaterial({color:c,roughness:.86,metalness:.32,map:colorTex,bumpMap:bumpTex,bumpScale:.045,roughnessMap:roughTex}));
+      const ribGeo=new T.BoxGeometry(.15,5.9,8.25), doorGeo=new T.BoxGeometry(.18,5.7,7.7);
+      function container(v,u,index,stack){
+        const g=new T.Group();g.position.set(v,stack?6.55:0,-u);g.rotation.y=(index%3)*.035;yard.add(g);
+        const mat=containerMaterials[index%containerMaterials.length];
+        const body=new T.Mesh(new T.BoxGeometry(24,6.2,8),mat);body.position.y=3.1;body.castShadow=body.receiveShadow=true;g.add(body);
+        const ribs=new T.InstancedMesh(ribGeo,mat,25),dd=new T.Object3D();
+        for(let i=0;i<25;i++){dd.position.set(-11.5+i*.96,3.1,0);dd.updateMatrix();ribs.setMatrixAt(i,dd.matrix);}
+        ribs.castShadow=true;ribs.receiveShadow=true;g.add(ribs);
+        const door=new T.Mesh(doorGeo,containerMaterials[(index+2)%containerMaterials.length]);door.position.set(0,3.1,4.05);g.add(door);
+        const trim=new T.MeshStandardMaterial({color:0x282f2d,roughness:.8,metalness:.38,map:colorTex,bumpMap:bumpTex,bumpScale:.035});
+        for(const x of [-11.7,11.7])for(const z of [-4.05,4.05]){
+          const post=new T.Mesh(new T.BoxGeometry(.32,6.35,.32),trim);post.position.set(x,3.15,z);post.castShadow=true;g.add(post);
+        }
+        for(let x=-8;x<=8;x+=4){
+          const bar=new T.Mesh(new T.BoxGeometry(.12,5.1,.16),trim);bar.position.set(x,3.1,4.18);g.add(bar);
+        }
+        const roof=new T.Mesh(new T.BoxGeometry(24.3,.16,8.25),trim);roof.position.y=6.27;g.add(roof);
+      }
+      const placements=[[360,-420],[360,-385],[360,-350],[360,350],[360,385],[360,420],[-360,-420],[-360,-385],[-360,350],[-360,385]];
+      placements.forEach((p,i)=>container(p[0],p[1],i,i===1||i===7));
+      const concreteMat=new T.MeshStandardMaterial({color:0x777b78,roughness:.95,metalness:0,map:colorTex,bumpMap:bumpTex,bumpScale:.07});
+      for(let i=0;i<12;i++){
+        const v=(i%2?1:-1)*330,u=-250+Math.floor(i/2)*86;
+        const b=new T.Mesh(new T.BoxGeometry(7,1.45,2.2),concreteMat);
+        b.position.set(v,.72,-u);b.rotation.y=(i%2?-.12:.12);b.castShadow=b.receiveShadow=true;yard.add(b);
+        const stripe=new T.Mesh(new T.BoxGeometry(7.05,.16,2.22),new T.MeshStandardMaterial({color:0xb3a36d,roughness:.88}));
+        stripe.position.set(v,1.35,-u);stripe.rotation.y=b.rotation.y;yard.add(stripe);
+      }
+      // A compact service building with roof HVAC, vents and a loading bay.
+      const depot=new T.Group();depot.position.set(-365,0,0);yard.add(depot);
+      const wall=new T.Mesh(new T.BoxGeometry(28,8,42),new T.MeshStandardMaterial({color:0x62685e,roughness:.94,metalness:.02,map:colorTex,bumpMap:bumpTex,bumpScale:.05}));
+      wall.position.set(0,4,0);wall.castShadow=wall.receiveShadow=true;depot.add(wall);
+      const roof=new T.Mesh(new T.BoxGeometry(30,1,44),containerMaterials[0]);roof.position.y=8.5;roof.castShadow=true;depot.add(roof);
+      const bay=new T.Mesh(new T.BoxGeometry(18,5.7,.25),containerMaterials[3]);bay.position.set(0,3.1,-21.15);depot.add(bay);
+      for(let i=0;i<4;i++){
+        const vent=new T.Mesh(new T.BoxGeometry(4,1.2,3),concreteMat);vent.position.set(-9+i*6,9.6,7);depot.add(vent);
+      }
+      for(const side of [-1,1]){
+        const lampPost=new T.Group();lampPost.position.set(side*390,0,side*250);yard.add(lampPost);
+        const pole=new T.Mesh(new T.CylinderGeometry(.18,.28,17,8),containerMaterials[1]);pole.position.y=8.5;lampPost.add(pole);
+        const head=new T.Mesh(new T.BoxGeometry(2.2,.6,1.2),new T.MeshStandardMaterial({color:0xd9d6bb,emissive:0x4b493a,emissiveIntensity:.3}));
+        head.position.y=17.2;lampPost.add(head);
+      }
+      yard.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    }
+
+    /* Controlled dust suspended close to the surface during fast low passes. */
+    const dustCount=220,dustPositions=new Float32Array(dustCount*3),dustLife=new Float32Array(dustCount);
+    const dustGeo=new T.BufferGeometry();dustGeo.setAttribute('position',new T.BufferAttribute(dustPositions,3));
+    const dustMat=new T.PointsMaterial({color:0xc3ae88,size:2.2,sizeAttenuation:true,transparent:true,opacity:.19,depthWrite:false});
+    const dust=new T.Points(dustGeo,dustMat);dust.frustumCulled=false;scene.add(dust);
+    let dustClock=0,dustCursor=0;
+    function spawnDust(){
+      const p=st.pos,angle=rand()*Math.PI*2,r=rand()*22;
+      const i=dustCursor++%dustCount;
+      dustPositions[i*3]=p.x+Math.cos(angle)*r;
+      dustPositions[i*3+1]=Math.max(terrainH(p.x,p.z)+1,p.y-2)+rand()*8;
+      dustPositions[i*3+2]=p.z+Math.sin(angle)*r;
+      dustLife[i]=1.4+rand()*1.5;
+    }
+
+    /* Quality presets scale density and shadow detail on real client hardware. */
+    const oldQuality=applyQuality;
+    applyQuality=function(){
+      oldQuality();
+      const q=Math.max(0,Math.min(2,Number(cfg.q)||0));
+      grassMesh.count=Math.floor(grassCount*[.24,.58,1][q]);
+      shrubs.count=Math.floor(shrubCount*[.28,.62,1][q]);
+      rocks.count=Math.floor(rockCount*[.35,.7,1][q]);
+      if(sun&&sun.shadow){
+        const size=[1024,2048,4096][q];
+        if(sun.shadow.mapSize.x!==size){
+          sun.shadow.mapSize.set(size,size);
+          if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+        }
+        sun.shadow.camera.left=-280;sun.shadow.camera.right=280;
+        sun.shadow.camera.top=280;sun.shadow.camera.bottom=-280;
+        sun.shadow.camera.near=1;sun.shadow.camera.far=4200;
+        sun.shadow.camera.updateProjectionMatrix();
+        sun.shadow.bias=-.00022;sun.shadow.normalBias=.16;
+      }
+    };
+    const oldVisuals=updateVisuals;
+    let materialClock=0;
+    updateVisuals=function(dt){
+      oldVisuals(dt);
+      materialClock+=dt||0;
+      if(materialClock>3){materialClock=0;scanMaterials();}
+      const active=game&&game.state==='fly'&&!isOnFoot&&st&&st.agl<65&&st.ias>32;
+      dust.visible=!!active;
+      if(active){
+        dustClock+=dt||0;
+        while(dustClock>.045){dustClock-=.045;spawnDust();}
+        const p=dustGeo.attributes.position;
+        for(let i=0;i<dustCount;i++){
+          if(dustLife[i]<=0)continue;
+          dustLife[i]-=dt||0;
+          dustPositions[i*3]+=((st.vel.x||0)*-.18)*dt;
+          dustPositions[i*3+1]+=dt*1.7;
+          dustPositions[i*3+2]+=((st.vel.z||0)*-.18)*dt;
+          if(dustLife[i]<=0)dustPositions[i*3+1]=-9999;
+        }
+        p.needsUpdate=true;
+      }else{dustClock=0;}
+    };
+    applyQuality();
+    console.info('[Sky Pilot] Battlefield visual upgrade ready:',grassCount,'grass clumps,',shrubCount,'shrubs,',rockCount,'rocks.');
+  } catch(error) {
+    console.error('[Sky Pilot] Battlefield visual upgrade failed:',error);
+  }
+})();
+</script>
+
 <script id="skyOnlineClient">
 (() => {
   'use strict';
