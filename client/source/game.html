@@ -88,12 +88,36 @@ body.touch #info{display:none}
 #skyNetHint{color:#91afc2;font-size:11px;line-height:1.4;margin-top:8px}
 #skyNetEmotes button{font-size:19px;padding:8px 4px}#skyNetFun button{font-size:12px;padding:9px 5px}
 @media(max-width:700px){#skyNetToggle{top:54px;left:50%;right:auto;transform:translateX(-50%);padding:8px 10px;font-size:12px}#skyNetPanel{top:96px;right:8px;touch-action:pan-y}#skyNetPanel input{touch-action:manipulation}}
+
+/* Верхний компас с направлениями на игроков */
+#skyPlayerCompass{position:absolute;z-index:12;top:7px;left:50%;transform:translateX(-50%);width:min(620px,calc(100vw - 340px));height:62px;overflow:hidden;border:1px solid rgba(112,190,235,.58);border-radius:12px;background:linear-gradient(180deg,rgba(5,23,39,.94),rgba(8,30,48,.82));box-shadow:0 5px 22px #0007;color:#eaf7ff;backdrop-filter:blur(8px);font:11px system-ui,sans-serif;pointer-events:none}
+#skyPlayerCompass .spc-head{position:absolute;left:10px;right:10px;top:4px;display:flex;justify-content:space-between;gap:8px;color:#9fc4db;font-size:9px;letter-spacing:.8px;white-space:nowrap}
+#skyPlayerCompass .spc-head b{color:#bfe9ff;font-size:10px}
+#skyCompassTicks{position:absolute;inset:19px 0 0}
+#skyCompassTicks .spc-tick{position:absolute;top:0;height:26px;width:1px;background:rgba(171,211,237,.36)}
+#skyCompassTicks .spc-tick.major{height:31px;background:rgba(205,233,249,.75)}
+#skyCompassTicks .spc-tick label{position:absolute;top:0;left:50%;transform:translate(-50%,0);font-size:9px;color:#8eb3ca;white-space:nowrap}
+#skyCompassTicks .spc-tick.major label{top:1px;color:#f1f8ff;font-weight:800;font-size:10px}
+#skyCompassTicks .spc-tick.center-tick{background:#ffd45c;width:2px;height:35px}
+#skyCompassMarkers{position:absolute;inset:0}
+#skyPlayerCompass .spc-own{position:absolute;left:50%;top:16px;transform:translateX(-50%);font-size:14px;color:#ffd45c;text-shadow:0 0 8px #ffc84d;z-index:3}
+#skyPlayerCompass .spc-player{position:absolute;top:34px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;max-width:112px;color:#fff;text-shadow:0 1px 3px #000;font-size:10px;line-height:1.1;white-space:nowrap}
+#skyPlayerCompass .spc-player .spc-icon{font-size:15px;line-height:13px;color:#65dcff;text-shadow:0 0 7px #28bfff}
+#skyPlayerCompass .spc-player.behind .spc-icon{color:#ffca6b}
+#skyPlayerCompass .spc-player small{display:block;max-width:108px;overflow:hidden;text-overflow:ellipsis;background:rgba(3,14,25,.78);border:1px solid rgba(114,183,219,.4);border-radius:5px;padding:2px 4px;margin-top:2px;font-size:9px}
+@media(max-width:700px){#skyPlayerCompass{top:4px;width:96vw;height:50px;border-radius:9px}#skyPlayerCompass .spc-head{top:2px;left:7px;right:7px}#skyPlayerCompass .spc-head span{display:none}#skyCompassTicks{top:15px}#skyCompassTicks .spc-tick{height:22px}#skyCompassTicks .spc-tick.major{height:26px}#skyPlayerCompass .spc-own{top:13px}#skyPlayerCompass .spc-player{top:28px}#skyPlayerCompass .spc-player small{max-width:74px;font-size:8px}}
 </style>
 
 </head>
 <body>
 <div id="flash"></div>
 <div id="hud" class="hidden">
+  <div id="skyPlayerCompass" aria-label="Компас других игроков">
+    <div class="spc-head"><b id="skyCompassCount">ДРУГИЕ ПИЛОТЫ · 0</b><span>ПО НАПРАВЛЕНИЮ КАМЕРЫ</span></div>
+    <div id="skyCompassTicks"></div>
+    <div id="skyCompassMarkers"></div>
+    <div class="spc-own" aria-hidden="true">▼</div>
+  </div>
   <div class="box" id="readout">
     <span>Скорость, км/ч</span><b id="rSpd">0</b>
     <span>Высота, м</span><b id="rAlt">0</b>
@@ -4215,6 +4239,68 @@ setEnvironment(env.weather, env.time);
     } catch (_) {}
     return {type:'state',mode,p,q,vehicle,heli};
   }
+
+  // Создаём шкалу один раз; затем двигаем на ней метки других пилотов.
+  const compassTickLayer = el('skyCompassTicks');
+  const compassMarkerLayer = el('skyCompassMarkers');
+  const compassCounter = el('skyCompassCount');
+  const compassDirections = ['С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ'];
+  const compassTickNodes = [];
+  for (let i=0;i<=12;i++) {
+    const tick=document.createElement('span');
+    tick.className='spc-tick'+(i%3===0?' major':'')+(i===6?' center-tick':'');
+    tick.style.left=(i/12*100)+'%';
+    const label=document.createElement('label');
+    tick.appendChild(label);
+    compassTickLayer.appendChild(tick);
+    compassTickNodes.push({tick,label,i});
+  }
+  function wrapAngle(a){return Math.atan2(Math.sin(a),Math.cos(a));}
+  function updatePlayerCompass(){
+    const own=localState();
+    const active=[...peers.values()].filter(p=>p.mode!=='lobby'&&p.hasPose);
+    compassCounter.textContent='ДРУГИЕ ПИЛОТЫ · '+peers.size;
+    if(own.mode==='lobby'){
+      compassMarkerLayer.replaceChildren();
+      compassTickNodes.forEach(({label})=>{label.textContent='';});
+      return;
+    }
+    const forward=camera.getWorldDirection(new THREE.Vector3());
+    const viewBearing=Math.atan2(forward.x,-forward.z);
+    compassTickNodes.forEach(({label,i})=>{
+      if(i%3!==0){label.textContent='';return;}
+      const bearing=viewBearing+(i-6)*Math.PI/12;
+      const index=((Math.round(bearing/(Math.PI/4))%8)+8)%8;
+      label.textContent=compassDirections[index];
+    });
+    const nodes=[];
+    for(const p of active){
+      const pos=p.root?p.root.position:p.targetPos;
+      const dx=pos.x-own.p[0],dz=pos.z-own.p[2];
+      const distance=Math.hypot(dx,dz);
+      if(!Number.isFinite(distance))continue;
+      const bearing=Math.atan2(dx,-dz);
+      const relative=wrapAngle(bearing-viewBearing);
+      const offscreen=Math.abs(relative)>Math.PI/2;
+      const visibleAngle=Math.max(-Math.PI/2,Math.min(Math.PI/2,relative));
+      const x=(visibleAngle/Math.PI+0.5)*100;
+      const marker=document.createElement('div');
+      marker.className='spc-player'+(offscreen?' behind':'');
+      marker.style.left=x+'%';
+      marker.style.top=(34+(nodes.length%3)*3)+'px';
+      const icon=document.createElement('span');
+      icon.className='spc-icon';
+      icon.textContent=offscreen?(relative<0?'‹':'›'):'▲';
+      const label=document.createElement('small');
+      const distText=distance>=1000?(distance/1000).toFixed(1)+' км':Math.round(distance)+' м';
+      label.textContent=(p.name||'Пилот')+' · '+distText;
+      marker.title=(p.name||'Пилот')+' · '+distText;
+      marker.append(icon,label);
+      nodes.push(marker);
+    }
+    compassMarkerLayer.replaceChildren(...nodes);
+  }
+  setInterval(updatePlayerCompass,120);
   setInterval(()=>{if(!socket||socket.readyState!==WebSocket.OPEN||!myId)return;const t=Date.now();if(t-lastSent<45)return;lastSent=t;send(localState());},50);
   setInterval(()=>{if(socket&&socket.readyState===WebSocket.OPEN)send({type:'ping'});},20000);
   let lastFrame=performance.now();
