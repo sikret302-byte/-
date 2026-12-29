@@ -280,6 +280,7 @@ body.critical-alarm:before{left:0;background:linear-gradient(90deg,rgba(255,24,4
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 'use strict';
 
@@ -351,8 +352,11 @@ window.__skyUpgradeModels = function (root) {
     if (!mats.some(m => m && m.transparent)) { o.castShadow = true; o.receiveShadow = true; }
   });
 };
-window.__skyGLTFLoaderPromise = import('https://esm.sh/three@0.149.0/examples/jsm/loaders/GLTFLoader.js')
-  .then(mod => { window.__skyGLTFLoader = new mod.GLTFLoader(); return window.__skyGLTFLoader; });
+window.__skyGLTFLoaderPromise = Promise.resolve().then(() => {
+  if (!THREE.GLTFLoader) throw new Error('GLTFLoader не загружен');
+  window.__skyGLTFLoader = new THREE.GLTFLoader();
+  return window.__skyGLTFLoader;
+});
 window.__skyLoadGLB = function (filename) {
   return window.__skyGLTFLoaderPromise.then(loader => new Promise((resolve, reject) => {
     loader.load('/assets/models/' + filename, result => resolve(result.scene), undefined, reject);

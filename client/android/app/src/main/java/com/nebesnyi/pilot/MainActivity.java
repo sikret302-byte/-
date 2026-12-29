@@ -1,14 +1,52 @@
 package com.nebesnyi.pilot;
 
 import android.app.Activity;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.IOException;
+import java.io.InputStream;
+
 public final class MainActivity extends Activity {
     private WebView game;
+
+    private WebResourceResponse localAsset(String path) {
+        if (path == null || path.contains("..")) return null;
+        String mime = "application/octet-stream";
+        String encoding = null;
+        if (path.endsWith(".html")) { mime = "text/html"; encoding = "UTF-8"; }
+        else if (path.endsWith(".js")) { mime = "application/javascript"; encoding = "UTF-8"; }
+        else if (path.endsWith(".css")) { mime = "text/css"; encoding = "UTF-8"; }
+        else if (path.endsWith(".json")) { mime = "application/json"; encoding = "UTF-8"; }
+        else if (path.endsWith(".glb")) mime = "model/gltf-binary";
+        try {
+            InputStream stream = getAssets().open(path);
+            return new WebResourceResponse(mime, encoding, stream);
+        } catch (IOException error) {
+            return null;
+        }
+    }
+
+    private WebResourceResponse intercept(Uri uri) {
+        String host = uri.getHost();
+        String path = uri.getPath();
+        if ("appassets.androidplatform.net".equals(host) && path != null && path.startsWith("/assets/")) {
+            return localAsset(path.substring("/assets/".length()));
+        }
+        if ("cdn.jsdelivr.net".equals(host) && "/npm/three@0.149.0/build/three.min.js".equals(path)) {
+            return localAsset("vendor/three.min.js");
+        }
+        if ("cdn.jsdelivr.net".equals(host) && "/npm/three@0.149.0/examples/js/loaders/GLTFLoader.js".equals(path)) {
+            return localAsset("vendor/GLTFLoader.js");
+        }
+        return null;
+    }
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -20,10 +58,19 @@ public final class MainActivity extends Activity {
         game.getSettings().setJavaScriptEnabled(true);
         game.getSettings().setDomStorageEnabled(true);
         game.getSettings().setMediaPlaybackRequiresUserGesture(false);
-        game.setWebViewClient(new WebViewClient());
+        game.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                WebResourceResponse response = intercept(request.getUrl());
+                return response != null ? response : super.shouldInterceptRequest(view, request);
+            }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
+                WebResourceResponse response = intercept(Uri.parse(url));
+                return response != null ? response : super.shouldInterceptRequest(view, url);
+            }
+        });
         game.setWebChromeClient(new WebChromeClient());
         setContentView(game);
-        game.loadUrl("https://nebesnyi-pilot-game.onrender.com/");
+        game.loadUrl("https://appassets.androidplatform.net/assets/index.html");
     }
 
     @Override public void onBackPressed() {

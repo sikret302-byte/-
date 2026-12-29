@@ -16,6 +16,19 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Build standalone game and stage Android assets
+        run: |
+          npm install --prefix client --no-save --no-package-lock three@0.149.0
+          node client/build.mjs
+          mkdir -p client/android/app/src/main/assets/models
+          mkdir -p client/android/app/src/main/assets/vendor
+          cp client/dist/index.html client/android/app/src/main/assets/index.html
+          cp client/dist/assets/models/*.glb client/android/app/src/main/assets/models/
+          cp client/node_modules/three/build/three.min.js client/android/app/src/main/assets/vendor/three.min.js
+          cp client/node_modules/three/examples/js/loaders/GLTFLoader.js client/android/app/src/main/assets/vendor/GLTFLoader.js
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
