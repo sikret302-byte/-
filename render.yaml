@@ -1,19 +1,32 @@
 services:
   - type: web
-    name: nebesnyi-pilot-online
+    name: nebesnyi-pilot-online-9rkf
     runtime: node
-    rootDir: server
     plan: free
-    autoDeploy: true
+    region: oregon
+    repo: https://github.com/sikret302-byte/-.git
+    branch: main
+    rootDir: server
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /health
+    autoDeployTrigger: commit
     envVars:
-      - key: NODE_ENV
-        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nebesnyi-pilot-saves
+          property: connectionString
       - key: MAX_PLAYERS
         value: "32"
       - key: MAX_CONNECTIONS
         value: "256"
       - key: ALLOWED_ORIGINS
-        value: "https://nebesnyipilotuluchshennyi.vercel.app"
+        value: "https://nebesnyi-pilot-game.onrender.com"
+
+databases:
+  - name: nebesnyi-pilot-saves
+    databaseName: nebesnyi_pilot_saves
+    user: nebesnyi_pilot_saves_user
+    plan: free
+    region: oregon
+    postgresMajorVersion: "18"
