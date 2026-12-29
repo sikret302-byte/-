@@ -148,7 +148,6 @@ body.touch #info{display:none}
   <h1>✈ Небесный пилот</h1><p>Самолёты, патрульные вертолёты, военные базы и секретная Зона 51 на карте 48×48 км.</p><p id="saveInfo" style="white-space:pre-line;font-size:13px;color:#9edbb2;background:#0b241f;border:1px solid #245b49;border-radius:9px;padding:9px;margin:10px 0">💾 Автосохранение прогресса включено.</p>
   <button class="btn" data-a="scr:sFree">✈ Самолёты<small>Обучение, свободный полёт и миссии на самолётах</small></button>
   <button class="btn" data-a="scr:sHeli">🚁 Вертолёты<small>Отдельный раздел патрульных вертолётов и баз</small></button>
-  <button class="btn" data-a="scr:sTank">🛡 Танки<small>Наземная техника, управление и стрельба</small></button>
   <button class="btn" data-a="scr:sMis">Миссии</button>
   <button class="btn" data-a="scr:sSet">Настройки</button>
   <button class="btn" data-a="scr:sCtl">Управление</button>
@@ -174,13 +173,6 @@ body.touch #info{display:none}
   <button class="btn" data-a="heli">🚁 Начать полёт на выбранном вертолёте</button>
   <button class="btn" data-a="heliShop">Открыть ангар вертолётов</button>
   <button class="btn" data-a="scr:sFree">Перейти к самолётам</button>
-  <button class="btn" data-a="back">Назад</button>
-</div></div>
-
-<div class="screen hidden" id="sTank"><div class="panel">
-  <h2>🛡 Танки</h2>
-  <p>Выберите тяжёлый танк. W/S — движение, A/D — поворот, Space или клик — выстрел. Физика полёта не используется в наземном режиме.</p>
-  <button class="btn" data-a="tankStart">🚜 Тяжёлый танк<small>Боевой танк с управлением и стрельбой</small></button>
   <button class="btn" data-a="back">Назад</button>
 </div></div>
 
@@ -1904,7 +1896,7 @@ function updateVisuals(dt) {
 }
 
 /* ================= МЕНЮ ================= */
-const SCREENS = ['sMain', 'sFree', 'sHeli', 'sTank', 'sMis', 'sSet', 'sCtl', 'sPause', 'sEnd'];
+const SCREENS = ['sMain', 'sFree', 'sHeli', 'sMis', 'sSet', 'sCtl', 'sPause', 'sEnd'];
 let current = 'sMain';
 const backStack = [];
 function show(id) {
