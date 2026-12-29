@@ -2659,16 +2659,123 @@ const hangar = document.createElement('div');
 hangar.className = 'screen hidden'; hangar.id = 'sHangar';
 document.body.append(hangar); SCREENS.push('sHangar');
 let hangarTab = 'planes';
-function render() {
-  const tabs = `<div style="display:flex;gap:8px;margin:12px 0"><button class="btn" data-tab="planes" style="flex:1;${hangarTab === 'planes' ? 'border:2px solid #7dc8ff;background:#173b55' : ''}">✈ Самолёты</button><button class="btn" data-tab="helis" style="flex:1;${hangarTab === 'helis' ? 'border:2px solid #7dc8ff;background:#173b55' : ''}">🚁 Вертолёты</button></div>`;
-  const planeList = FLEET.filter(p => !p.heli).map(p => {
-    const own = save.own.includes(p.id);
-    return `<button class="btn" data-h="${p.id}" ${save.sel === p.id || (!own && save.cr < p.price) ? 'disabled style="opacity:.55"' : ''}>${p.name}: ${save.sel === p.id ? 'выбран' : own ? 'выбрать' : 'купить за ' + p.price + ' CR'}<small>Предел ${Math.round(p.vne * 3.6)} км/ч · тяга ${p.T} · манёвренность ${Math.round(p.ag * 100)}%${p.gun ? ' · пушка и ракеты' : ''}</small></button>`;
-  }).join('');
-  const heliList = FLEET.filter(p => p.heli).map(p => { const own = save.own.includes(p.id); return `<button class="btn" data-h="${p.id}" ${save.sel === p.id || (!own && save.cr < p.price) ? 'disabled style="opacity:.55"' : ''}>🚁 ${p.name}: ${save.sel === p.id ? 'выбран' : own ? 'выбрать' : 'купить за ' + p.price + ' CR'}<small>Вертикальный взлёт и посадка · управление тягой и наклоном</small></button>`; }).join('') + `<div style="padding:12px;margin:8px 0;background:#102333;border:1px solid #31536a;border-radius:10px"><b>🚁 Патрули баз</b><p>Вертолёты ИИ продолжают патрулировать базу «Орёл» и Зону 51.</p><small>Купленные вертолёты доступны для самостоятельного полёта.</small></div>`;
-  hangar.innerHTML = `<div class="panel"><h2>Ангар · ${save.cr} CR</h2>${tabs}<h3>${hangarTab === 'planes' ? '✈ Самолёты' : '🚁 Вертолёты'}</h3>${hangarTab === 'planes' ? planeList : heliList}<input id="code" placeholder="Введите код" autocomplete="off" style="width:100%;padding:10px;margin:8px 0;font-size:16px;border-radius:8px;user-select:text;-webkit-user-select:text"><button class="btn" data-code>Активировать код</button><p id="codeMsg"></p><button class="btn" data-a="back">Назад</button></div>`;
+let previewId = save.sel, showroom = null, showroomToken = 0;
+function disposeShowroom() {
+  if (!showroom) return;
+  cancelAnimationFrame(showroom.raf);
+  showroom.renderer.dispose();
+  showroom = null;
 }
-window.openHeliHangar = () => { hangarTab = 'helis'; render(); backStack.push(current); show('sHangar'); };
+function fitShowcaseModel(root) {
+  root.position.set(0,0,0); root.rotation.set(0,0,0); root.scale.set(1,1,1);
+  root.traverse(o => { o.visible = true; });
+  window.__skyUpgradeModels(root);
+  root.updateMatrixWorld(true);
+  let bounds = new THREE.Box3().setFromObject(root), size = bounds.getSize(new THREE.Vector3());
+  const largest = Math.max(size.x,size.y,size.z) || 1, scale = 7.8/largest;
+  root.scale.setScalar(scale); root.updateMatrixWorld(true);
+  bounds = new THREE.Box3().setFromObject(root);
+  const center = bounds.getCenter(new THREE.Vector3());
+  root.position.set(-center.x,-bounds.min.y,-center.z);
+  root.updateMatrixWorld(true);
+  return Math.max(size.x,size.y,size.z)*scale;
+}
+function loadShowcaseModel(id) {
+  if (!showroom) return;
+  const token = ++showroomToken, previous = cur.id;
+  setPlane(id);
+  const source = id === 'c172' ? plane : (custom || plane);
+  const root = source.clone(true);
+  setPlane(previous);
+  root.name = 'SkyFly_Showroom_' + id;
+  showroom.group.clear();
+  const size = fitShowcaseModel(root);
+  showroom.group.add(root); showroom.model = root; showroom.distance = Math.max(10, size*1.65); showroom.targetY = Math.max(1.3,size*.24);
+  showroom.token = token;
+  const file = id === 'su27' ? 'NP_Jet_Fighter_LightCombat.glb' : id === 'heli_h125' ? 'NP_Medium_Utility_Helicopter.glb' : '';
+  if (file && window.__skyLoadGLB) {
+    window.__skyLoadGLB(file).then(imported => {
+      if (!showroom || showroom.token !== token || previewId !== id) return;
+      showroom.group.clear();
+      const importedSize = fitShowcaseModel(imported);
+      showroom.group.add(imported); showroom.model = imported; showroom.distance = Math.max(10,importedSize*1.65); showroom.targetY = Math.max(1.3,importedSize*.24);
+    }).catch(error => console.warn('Не удалось загрузить модель для 3D-ангара ' + file,error));
+  }
+}
+function setShowcaseDetails(vehicle) {
+  $('showcaseName').textContent = vehicle.name;
+  $('showcaseDescription').textContent = vehicle.heli
+    ? 'Осмотрите фюзеляж, кабину и несущий винт. Вертолёт доступен для вертикального взлёта.'
+    : (vehicle.jet ? 'Реактивный самолёт: оцените крыло, кабину, двигатель и подвеску перед покупкой.' : 'Самолёт для свободного полёта и миссий. Осмотрите модель и характеристики.');
+  $('showcaseStats').innerHTML =
+    '<span class="showcase-stat">Предел <b>' + Math.round(vehicle.vne*3.6) + ' км/ч</b></span>' +
+    '<span class="showcase-stat">Тяга <b>' + vehicle.T + '</b></span>' +
+    '<span class="showcase-stat">Манёвренность <b>' + Math.round(vehicle.ag*100) + '%</b></span>' +
+    '<span class="showcase-stat">Стоимость <b>' + (vehicle.price ? vehicle.price.toLocaleString('ru-RU') + ' CR' : 'Бесплатно') + '</b></span>';
+  hangar.querySelectorAll('.fleet-card').forEach(card => card.classList.toggle('is-preview', card.dataset.id === vehicle.id));
+  loadShowcaseModel(vehicle.id);
+}
+function createShowroom() {
+  disposeShowroom();
+  const canvas = $('hangarView');
+  if (!canvas) return;
+  const showScene = new THREE.Scene();
+  showScene.background = new THREE.Color(0x0a1927);
+  showScene.fog = new THREE.Fog(0x0a1927,22,56);
+  const camera = new THREE.PerspectiveCamera(34,1,.1,120);
+  const viewRenderer = new THREE.WebGLRenderer({canvas,alpha:true,antialias:cfg.q>0,powerPreference:'low-power'});
+  viewRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.4));
+  viewRenderer.shadowMap.enabled = cfg.q>0;
+  viewRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const hemi = new THREE.HemisphereLight(0xc6e5ff,0x17212a,2.1); showScene.add(hemi);
+  const key = new THREE.DirectionalLight(0xffe2ba,3.2); key.position.set(-7,11,-5); key.castShadow=true; key.shadow.mapSize.set(512,512); showScene.add(key);
+  const rim = new THREE.DirectionalLight(0x55bfff,2.2); rim.position.set(8,5,7); showScene.add(rim);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(36,36),new THREE.MeshStandardMaterial({color:0x152736,roughness:.86,metalness:.18}));
+  floor.rotation.x=-Math.PI/2; floor.position.y=-.13; floor.receiveShadow=true; showScene.add(floor);
+  const grid = new THREE.GridHelper(28,28,0x47728a,0x284356); grid.position.y=-.115; showScene.add(grid);
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(5.3,5.3,.16,64),new THREE.MeshStandardMaterial({color:0x223d4e,metalness:.6,roughness:.43}));
+  pad.position.y=-.04; pad.receiveShadow=true; pad.castShadow=true; showScene.add(pad);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(4.95,.045,8,80),new THREE.MeshStandardMaterial({color:0x62c5ef,emissive:0x14506b,emissiveIntensity:.5,metalness:.35,roughness:.32}));
+  ring.rotation.x=Math.PI/2; ring.position.y=.055; showScene.add(ring);
+  const group = new THREE.Group(); showScene.add(group);
+  showroom={renderer:viewRenderer,scene:showScene,camera,group,model:null,raf:0,distance:14,targetY:1.8,yaw:.8,pitch:.22,drag:false,lastX:0,lastY:0,token:0};
+  let lastFrame=performance.now();
+  const draw=now=>{
+    if(!showroom||!canvas.isConnected)return;
+    const w=Math.max(2,canvas.clientWidth),h=Math.max(2,canvas.clientHeight);
+    if(canvas.width!==Math.round(w*viewRenderer.getPixelRatio())||canvas.height!==Math.round(h*viewRenderer.getPixelRatio())) viewRenderer.setSize(w,h,false);
+    camera.aspect=w/h;camera.updateProjectionMatrix();
+    if(!showroom.drag)showroom.yaw+=Math.min(.04,(now-lastFrame)/1000*.11);
+    lastFrame=now;
+    const d=showroom.distance, cp=Math.cos(showroom.pitch);
+    camera.position.set(Math.sin(showroom.yaw)*d*cp,showroom.targetY+Math.sin(showroom.pitch)*d,Math.cos(showroom.yaw)*d*cp);
+    camera.lookAt(0,showroom.targetY,0);
+    viewRenderer.render(showScene,camera);
+    showroom.raf=requestAnimationFrame(draw);
+  };
+  const point=e=>{if(!showroom)return;showroom.lastX=e.clientX;showroom.lastY=e.clientY;showroom.drag=true;try{canvas.setPointerCapture(e.pointerId)}catch(_){}};
+  canvas.addEventListener('pointerdown',point);
+  canvas.addEventListener('pointermove',e=>{if(!showroom||!showroom.drag)return;showroom.yaw-=(e.clientX-showroom.lastX)*.008;showroom.pitch=clamp(showroom.pitch+(e.clientY-showroom.lastY)*.005,-.05,.72);showroom.lastX=e.clientX;showroom.lastY=e.clientY});
+  const stop=()=>{if(showroom)showroom.drag=false};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
+  canvas.addEventListener('wheel',e=>{if(!showroom)return;e.preventDefault();showroom.distance=clamp(showroom.distance+e.deltaY*.012,8,24)},{passive:false});
+  showroom.raf=requestAnimationFrame(draw);
+}
+function render() {
+  const fleet = FLEET.filter(p => hangarTab === 'helis' ? p.heli : !p.heli);
+  if (!fleet.some(p => p.id === previewId)) previewId = fleet.find(p => p.id === save.sel)?.id || (fleet[0]&&fleet[0].id) || save.sel;
+  const tabs = '<div class="fleet-tabs"><button class="btn" data-tab="planes" style="' + (hangarTab==='planes'?'border:2px solid #7dc8ff;background:#173b55':'') + '">✈ Самолёты</button><button class="btn" data-tab="helis" style="' + (hangarTab==='helis'?'border:2px solid #7dc8ff;background:#173b55':'') + '">🚁 Вертолёты</button></div>';
+  const cards = fleet.map(p => {
+    const owned=save.own.includes(p.id), selected=save.sel===p.id;
+    const description=p.heli?'Вертикальный взлёт · патруль · транспорт':('Предел '+Math.round(p.vne*3.6)+' км/ч · '+(p.gun?'пушка и ракеты':'свободный полёт'));
+    const action=selected?'Выбрано':owned?'Выбрать':save.cr>=p.price?'Купить за '+p.price.toLocaleString('ru-RU')+' CR':'Нужно '+p.price.toLocaleString('ru-RU')+' CR';
+    return '<article class="fleet-card '+(previewId===p.id?'is-preview':'')+'" data-id="'+p.id+'"><button type="button" class="fleet-preview" data-preview="'+p.id+'" aria-pressed="'+(previewId===p.id)+'"><span class="fleet-name">'+(p.heli?'🚁 ':'✈ ')+p.name+'</span><span class="fleet-price">'+(p.price?p.price.toLocaleString('ru-RU')+' CR':'Базовый самолёт · бесплатно')+'</span><span class="fleet-description">'+description+'</span></button><button type="button" class="fleet-action" data-h="'+p.id+'" '+(selected||(!owned&&save.cr<p.price)?'disabled':'')+'>'+action+'</button></article>';
+  }).join('');
+  const patrol=hangarTab==='helis'?'<div style="padding:10px;margin-top:8px;background:#102333;border:1px solid #31536a;border-radius:10px;font-size:11px"><b>🚁 Патрули баз</b><p style="margin:5px 0 0">ИИ продолжает охранять базу «Орёл» и Зону 51.</p></div>':'';
+  hangar.innerHTML='<div class="panel hangar-panel"><div class="hangar-head"><div><h2>3D-ангар и магазин</h2><p>Выберите модель, перетащите для осмотра, прокрутите колесо для приближения.</p></div><div class="hangar-balance">'+save.cr.toLocaleString('ru-RU')+' CR</div></div><div class="hangar-layout"><section class="showcase-column"><div class="showcase-stage"><canvas id="hangarView" aria-label="Интерактивная трёхмерная модель транспорта"></canvas><span class="showcase-badge">3D · ВРАЩАЙТЕ МОДЕЛЬ</span><span class="showcase-hint">Зажмите и вращайте · колесо — масштаб</span></div><div class="showcase-details"><span class="showcase-overline">ОСМОТР ТРАНСПОРТА</span><h3 id="showcaseName"></h3><p id="showcaseDescription"></p><div class="showcase-stats" id="showcaseStats"></div></div></section><section class="fleet-column">'+tabs+'<div class="fleet-grid">'+cards+'</div>'+patrol+'<div class="hangar-code-row"><input id="code" placeholder="Введите код" autocomplete="off"><button class="btn" data-code>Активировать код</button></div><p id="codeMsg"></p><div class="hangar-footer"><button class="btn" data-a="back">Назад</button><small>Модель можно осмотреть до покупки</small></div></section></div></div>';
+  createShowroom();
+  const selected=FLEET.find(p=>p.id===previewId);
+  if(selected)setShowcaseDetails(selected);
+}window.openHeliHangar = () => { hangarTab = 'helis'; render(); backStack.push(current); show('sHangar'); };
 window.startHelicopterFlight = () => {
   const available = FLEET.find(p => p.id === save.sel && p.heli && save.own.includes(p.id)) || FLEET.find(p => p.heli && save.own.includes(p.id));
   if (!available) { toast('Сначала купите вертолёт в ангаре.', 5); window.openHeliHangar(); return; }
@@ -2691,6 +2798,13 @@ hangar.addEventListener('click', e => {
     $('codeMsg').textContent = text;
     return;
   }
+  const preview = e.target.closest('[data-preview]');
+  if (preview) {
+    previewId = preview.dataset.preview;
+    const vehicle = FLEET.find(x => x.id === previewId);
+    if (vehicle) setShowcaseDetails(vehicle);
+    return;
+  }
   const tab = e.target.closest('[data-tab]');
   if (tab) { hangarTab = tab.dataset.tab; render(); return; }
   const b = e.target.closest('[data-h]'); if (!b) return;
@@ -2701,7 +2815,7 @@ hangar.addEventListener('click', e => {
 const open = document.createElement('button');
 open.className = 'main-nav-btn'; open.dataset.a = 'scr:sHangar'; open.innerHTML = '<span class="nav-no">06</span><span class="nav-copy">Ангар и магазин<small>Осмотр и выбор транспорта</small></span><span class="nav-arrow">›</span>';
 $('mainHangarMount').append(open);
-open.addEventListener('click', render);
+open.addEventListener('click', () => { hangarTab = cur.heli ? 'helis' : 'planes'; render(); });
 function drawMenuMap() {
   const canvas = $('menuMap'); if (!canvas || !mapBg) return;
   const g = canvas.getContext('2d'), w = canvas.width, h = canvas.height;
